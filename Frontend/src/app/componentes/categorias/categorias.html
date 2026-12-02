@@ -1,0 +1,369 @@
+<div class="space-y-6 font-sans">
+  <div class="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <h2 class="eco-page-title">Gestión de Categorías</h2>
+      <p class="eco-page-subtitle">Estructura del menú, orden de exhibición y agrupación de pizzas.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button type="button" (click)="recargar()" [disabled]="loading" class="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 font-bold px-4 py-2.5 rounded-xl text-sm transition-colors flex items-center gap-2 cursor-pointer">
+        <i class="bi bi-arrow-clockwise" [class.animate-spin]="loading"></i> Actualizar
+      </button>
+      <button type="button" (click)="abrirNuevo()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition-colors flex items-center gap-2 cursor-pointer">
+        <i class="bi bi-plus-lg"></i> Nueva Categoría
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="loadError" class="bg-red-50 border border-red-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="alert">
+    <div class="flex items-start sm:items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-wifi-off text-lg"></i>
+      </div>
+      <div>
+        <p class="text-sm font-black text-red-900 m-0">Error de conexión o carga de datos</p>
+        <p class="text-xs sm:text-sm text-red-700 m-0 mt-0.5">{{ loadError }}</p>
+      </div>
+    </div>
+    <button type="button" (click)="reintentar()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 shrink-0 shadow-sm cursor-pointer">
+      <i class="bi bi-arrow-clockwise"></i> Reintentar
+    </button>
+  </div>
+
+  <div *ngIf="success" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl flex justify-between items-center text-sm font-medium">
+    <div class="flex items-center gap-2">
+      <i class="bi bi-check-circle-fill text-emerald-600"></i>
+      <span>{{ success }}</span>
+    </div>
+    <button type="button" (click)="limpiarMensajes()" class="text-emerald-700 hover:text-emerald-900 cursor-pointer">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+  <div *ngIf="error && !showForm" class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-2xl flex justify-between items-center text-sm font-medium">
+    <div class="flex items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill text-red-600"></i>
+      <span>{{ error }}</span>
+    </div>
+    <button type="button" (click)="limpiarMensajes()" class="text-red-700 hover:text-red-900 cursor-pointer">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Total Categorías</p>
+        <p class="text-2xl font-black text-gray-900 m-0">{{ kpiTotalCategorias }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-tags-fill text-lg"></i>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Con Pizzas Asociadas</p>
+        <p class="text-2xl font-black text-gray-900 m-0">{{ kpiCategoriasEnUso }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-check2-circle text-lg"></i>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Sin Pizzas (Libres)</p>
+        <p class="text-2xl font-black text-gray-900 m-0">{{ kpiCategoriasSinPizzas }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-folder2-open text-lg"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-3">
+    <div class="relative w-full sm:w-72">
+      <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+      <input
+        type="text"
+        [(ngModel)]="terminoBusqueda"
+        (ngModelChange)="onBusquedaChange()"
+        placeholder="Buscar categoría por nombre..."
+        class="w-full sm:w-72 pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
+      />
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        class="px-3.5 py-2 rounded-xl text-xs font-bold transition-colors border cursor-pointer"
+        [ngClass]="filtroUso === 'TODAS' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'"
+        (click)="cambiarFiltroUso('TODAS')"
+      >
+        Todas
+      </button>
+      <button
+        type="button"
+        class="px-3.5 py-2 rounded-xl text-xs font-bold transition-colors border cursor-pointer"
+        [ngClass]="filtroUso === 'EN_USO' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'"
+        (click)="cambiarFiltroUso('EN_USO')"
+      >
+        En Uso
+      </button>
+      <button
+        type="button"
+        class="px-3.5 py-2 rounded-xl text-xs font-bold transition-colors border cursor-pointer"
+        [ngClass]="filtroUso === 'SIN_USO' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'"
+        (click)="cambiarFiltroUso('SIN_USO')"
+      >
+        Sin Pizzas
+      </button>
+    </div>
+  </div>
+
+  <app-ui-skeleton *ngIf="loading" variant="list" [rows]="5" label="Cargando categorías..."></app-ui-skeleton>
+
+  <div *ngIf="!loading && (!loadError || categorias.length > 0)" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/70 flex flex-wrap justify-between items-center gap-3">
+      <h3 class="text-sm font-black text-gray-800 uppercase tracking-wider m-0">
+        Lista de Categorías <span class="text-red-600">({{ categoriasFiltradas.length }})</span>
+      </h3>
+      <button
+        *ngIf="terminoBusqueda || filtroUso !== 'TODAS'"
+        type="button"
+        (click)="limpiarFiltros()"
+        class="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 cursor-pointer"
+      >
+        <i class="bi bi-x-circle"></i> Limpiar filtros
+      </button>
+    </div>
+
+    <div *ngIf="categoriasFiltradas.length > 0" class="p-4 sm:p-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div
+          *ngFor="let categoria of categoriasPaginadas; trackBy: trackByCategoriaId"
+          class="bg-white border border-gray-200 rounded-2xl overflow-hidden hover:border-red-200 hover:shadow-md transition-all group p-5 flex flex-col justify-between h-full"
+        >
+          <div>
+            <div class="flex justify-between items-start gap-2 mb-2.5">
+              <div class="min-w-0 flex-1">
+                <h4 class="font-black text-gray-900 text-base sm:text-lg leading-tight mb-0.5 group-hover:text-red-600 transition-colors truncate m-0">
+                  {{ categoria.name }}
+                </h4>
+                <p class="text-[11px] text-gray-400 eco-num m-0">#{{ categoria.id }}</p>
+              </div>
+              <span
+                class="bg-gray-100 text-gray-700 text-xs font-black px-2.5 py-1 rounded-lg border border-gray-200 shrink-0"
+                title="Orden de visualización"
+              >
+                <i class="bi bi-list-ol text-red-600"></i> {{ categoria.displayOrder ?? 0 }}
+              </span>
+            </div>
+
+            <p class="text-gray-500 text-xs mb-3 line-clamp-2" *ngIf="categoria.description">
+              {{ categoria.description }}
+            </p>
+            <p class="text-gray-400 text-xs mb-3 italic" *ngIf="!categoria.description">
+              Sin descripción registrada
+            </p>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pt-2 border-t border-gray-100 text-[11px]">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span
+                  class="px-2 py-0.5 rounded-md font-bold"
+                  [ngClass]="categoriaEnUso(categoria.id) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-500'"
+                >
+                  {{ categoriaEnUso(categoria.id) ? ('En uso · ' + (pizzasPorCategoriaMap.get(categoria.id!) || 0) + ' pizzas') : 'Sin pizzas asignadas' }}
+                </span>
+                <span
+                  class="px-2 py-0.5 rounded-md font-bold text-[11px]"
+                  [ngClass]="categoria.deletedAt ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
+                >
+                  <i class="bi" [ngClass]="categoria.deletedAt ? 'bi-slash-circle mr-1' : 'bi-check-circle mr-1'"></i>
+                  {{ categoria.deletedAt ? 'Eliminada' : 'Activa' }}
+                </span>
+              </div>
+              <span class="text-gray-400 flex items-center gap-1">
+                <i class="bi bi-clock"></i>
+                {{ (categoria.id && fechasFormateadasMap.get(categoria.id)) || 'N/D' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="flex gap-2 mt-auto">
+            <ng-container *ngIf="categoria.deletedAt">
+              <button
+                type="button"
+                class="flex-1 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 font-bold py-2 px-3 rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer border border-emerald-200"
+                (click)="restaurarCategoria(categoria.id!, categoria.name)"
+                title="Restaurar categoría"
+              >
+                <i class="bi bi-arrow-counterclockwise"></i> Restaurar
+              </button>
+            </ng-container>
+
+            <ng-container *ngIf="!categoria.deletedAt">
+              <button
+                type="button"
+                class="flex-1 bg-gray-100 hover:bg-gray-900 hover:text-white text-gray-700 font-bold py-2 px-3 rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                (click)="editarCategoria(categoria)"
+                title="Editar categoría"
+              >
+                <i class="bi bi-pencil-fill"></i> Editar
+              </button>
+
+              <button
+                *ngIf="puedeEliminar(categoria.id)"
+                type="button"
+                class="flex-1 bg-red-50 hover:bg-red-600 hover:text-white text-red-600 font-bold py-2 px-3 rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                (click)="eliminarCategoria(categoria.id!, categoria.name)"
+                title="Eliminar categoría"
+              >
+                <i class="bi bi-trash-fill"></i> Eliminar
+              </button>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="categoriasFiltradas.length > 0" class="px-5 py-4 border-t border-gray-100 bg-white">
+      <app-pagination
+        [currentPage]="currentPage"
+        [totalItems]="categoriasFiltradas.length"
+        [itemsPerPage]="itemsPerPage"
+        [pageSizeOptions]="pageSizeOptions"
+        (pageChange)="onPageChange($event)"
+        (itemsPerPageChange)="onItemsPerPageChange($event)"
+      ></app-pagination>
+    </div>
+
+    <div *ngIf="!loadError && categoriasFiltradas.length === 0" class="py-16 px-6 text-center flex flex-col items-center">
+      <div class="w-16 h-16 bg-gray-50 rounded-2xl flex items-center justify-center text-gray-300 mb-4 border border-gray-100">
+        <i class="bi bi-folder2-open text-3xl"></i>
+      </div>
+      <h3 class="text-base font-black text-gray-900 mb-1">No se encontraron categorías</h3>
+      <p class="text-gray-500 text-sm mb-5 max-w-sm">
+        {{ categorias.length === 0 ? 'Comience creando la primera categoría para organizar sus productos.' : 'Ninguna categoría coincide con el filtro actual.' }}
+      </p>
+      <button
+        *ngIf="categorias.length === 0"
+        type="button"
+        class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-5 rounded-xl text-sm transition-colors cursor-pointer"
+        (click)="abrirNuevo()"
+      >
+        Crear Primera Categoría
+      </button>
+      <button
+        *ngIf="categorias.length > 0"
+        type="button"
+        class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-xl text-xs transition-colors cursor-pointer"
+        (click)="limpiarFiltros()"
+      >
+        Restablecer filtros
+      </button>
+    </div>
+  </div>
+
+  <div
+    *ngIf="showForm"
+    class="fixed inset-0 z-[6000] !mt-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden">
+      <div class="bg-gray-900 text-white px-6 py-4 flex justify-between items-center shrink-0">
+        <h5 class="text-lg font-black m-0 flex items-center gap-2">
+          <i class="bi text-red-500" [ngClass]="editMode ? 'bi-pencil-fill' : 'bi-plus-circle-fill'"></i>
+          {{ editMode ? 'Editar Categoría' : 'Nueva Categoría' }}
+        </h5>
+        <button type="button" class="text-gray-400 hover:text-white transition-colors cursor-pointer" (click)="cancelar()">
+          <i class="bi bi-x-lg text-xl"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="categoriaForm" (ngSubmit)="guardarCategoria()" class="flex flex-col flex-1 overflow-hidden">
+        <div class="p-6 overflow-y-auto flex-1 space-y-5">
+          <div *ngIf="error" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex justify-between items-center text-xs sm:text-sm font-medium">
+            <div class="flex items-center gap-2">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+              <span>{{ error }}</span>
+            </div>
+            <button type="button" (click)="limpiarMensajes()" class="text-red-700 hover:text-red-900 cursor-pointer">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="name" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nombre *</label>
+              <input
+                id="name"
+                type="text"
+                formControlName="name"
+                maxlength="100"
+                placeholder="Ej: Clásicas, Especiales"
+                class="w-full px-4 py-2.5 rounded-xl border text-sm focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
+                [ngClass]="categoriaForm.get('name')?.invalid && categoriaForm.get('name')?.touched ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50 focus:bg-white'"
+              />
+              <div class="text-red-600 text-xs mt-1 font-medium" *ngIf="categoriaForm.get('name')?.invalid && categoriaForm.get('name')?.touched">
+                <span *ngIf="categoriaForm.get('name')?.errors?.['required']">El nombre es requerido</span>
+                <span *ngIf="categoriaForm.get('name')?.errors?.['minlength']">El nombre debe tener al menos 2 caracteres</span>
+                <span *ngIf="categoriaForm.get('name')?.errors?.['maxlength']">El nombre no puede exceder los 100 caracteres</span>
+              </div>
+              <div class="text-red-600 text-xs mt-1 font-medium" *ngIf="verificarNombreDuplicado() && categoriaForm.get('name')?.touched">
+                Ya existe una categoría con este nombre
+              </div>
+            </div>
+
+            <div>
+              <label for="displayOrder" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Orden de visualización *</label>
+              <input
+                id="displayOrder"
+                type="number"
+                formControlName="displayOrder"
+                min="1"
+                class="w-full px-4 py-2.5 rounded-xl border text-sm focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
+                [ngClass]="categoriaForm.get('displayOrder')?.invalid && categoriaForm.get('displayOrder')?.touched ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50 focus:bg-white'"
+              />
+              <div class="text-red-600 text-xs mt-1 font-medium" *ngIf="categoriaForm.get('displayOrder')?.invalid && categoriaForm.get('displayOrder')?.touched">
+                <span *ngIf="categoriaForm.get('displayOrder')?.errors?.['required']">El orden es requerido</span>
+                <span *ngIf="categoriaForm.get('displayOrder')?.errors?.['min']">El orden debe ser 1 o mayor</span>
+              </div>
+              <div class="text-red-600 text-xs mt-1 font-medium" *ngIf="verificarOrdenDuplicado() && categoriaForm.get('displayOrder')?.touched">
+                Ya existe una categoría con ese orden de visualización
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="description" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Descripción</label>
+            <textarea
+              id="description"
+              formControlName="description"
+              rows="3"
+              placeholder="Descripción breve de la categoría"
+              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 border-t border-gray-200 px-6 py-4 flex justify-end gap-3 shrink-0">
+          <button
+            type="button"
+            class="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-xl text-sm transition-colors cursor-pointer"
+            (click)="cancelar()"
+            [disabled]="guardando"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            [disabled]="categoriaForm.invalid || guardando"
+          >
+            <i class="bi" [ngClass]="guardando ? 'bi-arrow-repeat animate-spin' : 'bi-save'"></i>
+            {{ editMode ? 'Actualizar' : 'Crear' }} Categoría
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

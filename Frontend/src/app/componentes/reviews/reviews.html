@@ -1,0 +1,280 @@
+<div class="space-y-6 font-sans">
+  <div class="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <h2 class="eco-page-title">
+        {{ isAdmin ? 'Gestión y Moderación de Reseñas' : 'Mis Reseñas de Pedidos' }}
+      </h2>
+      <p class="eco-page-subtitle">
+        {{ isAdmin ? 'Calificaciones de clientes, opiniones de órdenes y visibilidad en el menú.' : 'Calificaciones y comentarios que has registrado en tus órdenes entregadas.' }}
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        (click)="recargar()"
+        [disabled]="cargando"
+        class="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 font-bold px-4 py-2.5 rounded-xl text-sm transition-colors flex items-center gap-2 cursor-pointer"
+      >
+        <i class="bi bi-arrow-clockwise" [class.animate-spin]="cargando"></i> Actualizar
+      </button>
+    </div>
+  </div>
+
+  <div
+    *ngIf="loadError"
+    class="bg-red-50 border border-red-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+    role="alert"
+  >
+    <div class="flex items-start sm:items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-wifi-off text-lg"></i>
+      </div>
+      <div>
+        <p class="text-sm font-black text-red-900 m-0">Error de conexión o carga de reseñas</p>
+        <p class="text-xs sm:text-sm text-red-700 m-0 mt-0.5">{{ loadError }}</p>
+      </div>
+    </div>
+    <button
+      type="button"
+      (click)="reintentar()"
+      class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 shrink-0 shadow-sm cursor-pointer"
+    >
+      <i class="bi bi-arrow-clockwise"></i> Reintentar
+    </button>
+  </div>
+
+  <div
+    *ngIf="mensaje"
+    class="px-4 py-3 rounded-2xl border flex justify-between items-center text-sm font-medium"
+    [ngClass]="error ? 'bg-red-50 border-red-200 text-red-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'"
+  >
+    <div class="flex items-center gap-2">
+      <i class="bi" [ngClass]="error ? 'bi-exclamation-triangle-fill text-red-600' : 'bi-check-circle-fill text-emerald-600'"></i>
+      <span>{{ mensaje }}</span>
+    </div>
+    <button type="button" (click)="mensaje = ''" class="hover:opacity-75 cursor-pointer">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div class="bg-gray-900 text-white rounded-2xl p-4 flex flex-col justify-between col-span-2 sm:col-span-1">
+      <div>
+        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Promedio</p>
+        <div class="flex items-baseline gap-2">
+          <p class="text-3xl font-black text-amber-400 m-0">{{ promedioRating | number:'1.1-1' }}</p>
+          <span class="text-xs text-gray-400">/ 5.0</span>
+        </div>
+      </div>
+      <p class="text-xs text-gray-400 m-0 mt-2">{{ todasLasReviews.length }} total</p>
+    </div>
+
+    <div
+      (click)="filtroRating = filtroRating === '5' ? 'TODOS' : '5'; onFiltroChange()"
+      class="bg-white rounded-2xl p-4 border transition-all cursor-pointer shadow-sm hover:border-emerald-300"
+      [ngClass]="filtroRating === '5' ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-gray-200'"
+    >
+      <div class="flex items-center gap-1 text-amber-400 text-xs mb-1">
+        <i class="bi bi-star-fill"></i><span class="font-bold text-gray-700 ml-1">5★</span>
+      </div>
+      <p class="text-2xl font-black text-emerald-600 m-0">{{ ratingCounts[5] }}</p>
+      <span class="text-[11px] text-gray-400 font-medium">Excelente</span>
+    </div>
+
+    <div
+      (click)="filtroRating = filtroRating === '4' ? 'TODOS' : '4'; onFiltroChange()"
+      class="bg-white rounded-2xl p-4 border transition-all cursor-pointer shadow-sm hover:border-blue-300"
+      [ngClass]="filtroRating === '4' ? 'border-blue-500 ring-2 ring-blue-100' : 'border-gray-200'"
+    >
+      <div class="flex items-center gap-1 text-amber-400 text-xs mb-1">
+        <i class="bi bi-star-fill"></i><span class="font-bold text-gray-700 ml-1">4★</span>
+      </div>
+      <p class="text-2xl font-black text-blue-600 m-0">{{ ratingCounts[4] }}</p>
+      <span class="text-[11px] text-gray-400 font-medium">Muy bueno</span>
+    </div>
+
+    <div
+      (click)="filtroRating = filtroRating === '3' ? 'TODOS' : '3'; onFiltroChange()"
+      class="bg-white rounded-2xl p-4 border transition-all cursor-pointer shadow-sm hover:border-indigo-300"
+      [ngClass]="filtroRating === '3' ? 'border-indigo-500 ring-2 ring-indigo-100' : 'border-gray-200'"
+    >
+      <div class="flex items-center gap-1 text-amber-400 text-xs mb-1">
+        <i class="bi bi-star-fill"></i><span class="font-bold text-gray-700 ml-1">3★</span>
+      </div>
+      <p class="text-2xl font-black text-indigo-600 m-0">{{ ratingCounts[3] }}</p>
+      <span class="text-[11px] text-gray-400 font-medium">Regular</span>
+    </div>
+
+    <div
+      (click)="filtroRating = filtroRating === '2' ? 'TODOS' : '2'; onFiltroChange()"
+      class="bg-white rounded-2xl p-4 border transition-all cursor-pointer shadow-sm hover:border-amber-300"
+      [ngClass]="filtroRating === '2' ? 'border-amber-500 ring-2 ring-amber-100' : 'border-gray-200'"
+    >
+      <div class="flex items-center gap-1 text-amber-400 text-xs mb-1">
+        <i class="bi bi-star-fill"></i><span class="font-bold text-gray-700 ml-1">2★</span>
+      </div>
+      <p class="text-2xl font-black text-amber-600 m-0">{{ ratingCounts[2] }}</p>
+      <span class="text-[11px] text-gray-400 font-medium">Bajo</span>
+    </div>
+
+    <div
+      (click)="filtroRating = filtroRating === '1' ? 'TODOS' : '1'; onFiltroChange()"
+      class="bg-white rounded-2xl p-4 border transition-all cursor-pointer shadow-sm hover:border-red-300"
+      [ngClass]="filtroRating === '1' ? 'border-red-500 ring-2 ring-red-100' : 'border-gray-200'"
+    >
+      <div class="flex items-center gap-1 text-amber-400 text-xs mb-1">
+        <i class="bi bi-star-fill"></i><span class="font-bold text-gray-700 ml-1">1★</span>
+      </div>
+      <p class="text-2xl font-black text-red-600 m-0">{{ ratingCounts[1] }}</p>
+      <span class="text-[11px] text-gray-400 font-medium">Crítico</span>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-3">
+    <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 flex-1">
+      <div class="relative w-full sm:w-64">
+        <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+        <input
+          type="text"
+          [(ngModel)]="terminoBusqueda"
+          (input)="onFiltroChange()"
+          placeholder="Buscar comentario u orden..."
+          class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
+        />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select
+          [(ngModel)]="filtroRating"
+          (change)="onFiltroChange()"
+          class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-semibold text-gray-700 outline-none focus:bg-white focus:border-red-500"
+        >
+          <option value="TODOS">Todas las calificaciones</option>
+          <option value="5">Solo 5 estrellas</option>
+          <option value="4">Solo 4 estrellas</option>
+          <option value="3">Solo 3 estrellas</option>
+          <option value="2">Solo 2 estrellas</option>
+          <option value="1">Solo 1 estrella</option>
+        </select>
+
+        <select
+          *ngIf="isAdmin"
+          [(ngModel)]="filtroVisibilidad"
+          (change)="onFiltroChange()"
+          class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-semibold text-gray-700 outline-none focus:bg-white focus:border-red-500"
+        >
+          <option value="TODAS">Toda visibilidad</option>
+          <option value="ACTIVAS">Publicadas (Activas)</option>
+          <option value="OCULTAS">Ocultas (Moderadas)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+      <span class="text-xs font-bold text-gray-500">
+        {{ reviews.length }} reseña{{ reviews.length === 1 ? '' : 's' }}
+      </span>
+      <button
+        *ngIf="terminoBusqueda || filtroRating !== 'TODOS' || filtroVisibilidad !== 'TODAS'"
+        type="button"
+        (click)="limpiarFiltros()"
+        class="text-xs font-bold text-red-600 hover:text-red-700 underline cursor-pointer"
+      >
+        Limpiar filtros
+      </button>
+    </div>
+  </div>
+
+  <app-ui-skeleton *ngIf="cargando" variant="cards" [count]="6" [columns]="3" label="Cargando opiniones..."></app-ui-skeleton>
+
+  <div *ngIf="!cargando" class="space-y-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" *ngIf="reviews.length > 0">
+      <div
+        *ngFor="let review of reviewsPaginados; trackBy: trackByReviewId"
+        class="bg-white border rounded-2xl p-4 shadow-sm hover:border-gray-300 transition-all flex flex-col justify-between"
+        [ngClass]="review.active === false ? 'opacity-60 border-red-200 bg-red-50/10' : 'border-gray-200'"
+      >
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-2 border-b border-gray-100 pb-2.5">
+            <div>
+              <p class="font-bold text-gray-900 text-sm m-0 flex items-center gap-1.5">
+                <i class="bi bi-person-circle text-red-600"></i>
+                {{ isAdmin ? ('Usuario #' + review.userId) : 'Mi Calificación' }}
+              </p>
+              <p class="text-[11px] text-gray-500 font-bold eco-num m-0 mt-0.5">#EP-{{ review.orderId.toString().padStart(4, '0') }}</p>
+            </div>
+            <div class="flex items-center gap-0.5 text-amber-400 text-sm">
+              <i *ngFor="let active of getStarArray(review.rating)" class="bi" [ngClass]="active ? 'bi-star-fill' : 'bi-star text-gray-200'"></i>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs text-gray-700 italic m-0 line-clamp-3" *ngIf="review.comment">
+              "{{ review.comment }}"
+            </p>
+            <p class="text-xs text-gray-400 italic m-0" *ngIf="!review.comment">
+              Sin comentario escrito
+            </p>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-gray-100 mt-3 flex items-center justify-between text-xs">
+          <span class="text-gray-400 text-[11px] font-medium">
+            {{ review.createdAt | date:'dd/MM/yyyy HH:mm' }}
+          </span>
+
+          <div class="flex items-center gap-1.5" *ngIf="isAdmin">
+            <button
+              *ngIf="review.active !== false"
+              type="button"
+              (click)="desactivarReview(review.id!)"
+              [disabled]="procesandoId === review.id"
+              class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-amber-100 text-amber-800 text-[11px] font-bold transition-colors cursor-pointer"
+              title="Ocultar reseña"
+            >
+              <i class="bi bi-eye-slash"></i> Ocultar
+            </button>
+
+            <button
+              *ngIf="review.active === false"
+              type="button"
+              (click)="activarReview(review.id!)"
+              [disabled]="procesandoId === review.id"
+              class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold transition-colors cursor-pointer"
+              title="Publicar reseña"
+            >
+              <i class="bi bi-eye"></i> Publicar
+            </button>
+
+            <button
+              type="button"
+              (click)="eliminarReview(review.id!)"
+              [disabled]="procesandoId === review.id"
+              class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center transition-colors cursor-pointer"
+              title="Eliminar permanentemente"
+            >
+              <i class="bi bi-trash-fill text-xs"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="reviews.length === 0" class="py-16 text-center bg-white rounded-2xl border border-gray-200 shadow-sm">
+      <i class="bi bi-star text-3xl text-gray-300 block mb-2"></i>
+      <p class="font-bold text-gray-700 text-base m-0">No se encontraron reseñas</p>
+      <p class="text-xs text-gray-400 mt-1 mb-0">No hay opiniones que coincidan con los filtros aplicados.</p>
+    </div>
+
+    <div class="p-4 bg-white rounded-2xl border border-gray-200 shadow-sm" *ngIf="reviews.length > 0">
+      <app-pagination
+        [currentPage]="currentPage"
+        [totalItems]="reviews.length"
+        [itemsPerPage]="itemsPerPage"
+        [pageSizeOptions]="pageSizeOptions"
+        (pageChange)="onPageChange($event)"
+        (itemsPerPageChange)="onItemsPerPageChange($event)"
+      ></app-pagination>
+    </div>
+  </div>
+</div>

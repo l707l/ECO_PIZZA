@@ -1,0 +1,195 @@
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 font-sans">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-4 border-b border-gray-200">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+        <i class="bi bi-basket-fill text-xl"></i>
+      </div>
+      <div>
+        <h1 class="eco-page-title">Extras y Complementos</h1>
+        <p class="eco-page-subtitle">Complementa tu pedido con bebidas, postres y entradas.</p>
+      </div>
+    </div>
+  </div>
+
+  @if (error && !loading) {
+    <div class="eco-alert eco-alert-error mb-6 items-center" role="alert">
+      <div class="flex items-center gap-3">
+        <i class="bi bi-exclamation-triangle-fill text-xl" aria-hidden="true"></i>
+        <span>{{ error }}</span>
+      </div>
+      <button type="button" class="eco-btn eco-btn-secondary eco-btn-sm" (click)="cargarExtras()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <div class="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm mb-6 flex flex-col md:flex-row gap-4 justify-between items-center">
+    <div class="flex gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 hide-scrollbar">
+      @for (cat of categorias; track cat.value) {
+        <button 
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap flex items-center gap-2 border border-transparent cursor-pointer" 
+          [attr.aria-pressed]="categoriaSeleccionada === cat.value"
+          [ngClass]="categoriaSeleccionada === cat.value ? 'bg-red-700 text-white shadow-sm' : 'bg-gray-50 text-gray-700 hover:bg-gray-100'"
+          (click)="cambiarCategoria(cat.value)">
+          <i class="bi" [ngClass]="cat.icon" aria-hidden="true"></i>
+          <span>{{ cat.label }}</span>
+        </button>
+      }
+    </div>
+
+    @if (!loading && extras.length > 0) {
+      <div class="w-full md:w-64 relative">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+          <i class="bi bi-search" aria-hidden="true"></i>
+        </div>
+        <input 
+          type="text" 
+          aria-label="Buscar extras"
+          class="eco-input pl-10 pr-10" 
+          placeholder="Buscar extras..."
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onFiltroBusquedaChange()"
+        >
+        @if (searchTerm) {
+          <button class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-red-600 transition-colors cursor-pointer bg-transparent border-0" (click)="limpiarBuscador()" type="button" aria-label="Limpiar búsqueda">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (loading) {
+    <div class="mb-8">
+      <app-ui-skeleton variant="cards" [count]="8" [columns]="4" label="Cargando extras..."></app-ui-skeleton>
+    </div>
+  }
+
+  @if (!loading && extrasFiltrados.length > 0) {
+    <div class="mb-6 p-4 bg-white rounded-2xl border border-gray-100 shadow-sm">
+      <app-pagination
+        [currentPage]="currentPage"
+        [totalItems]="extrasFiltrados.length"
+        [itemsPerPage]="itemsPerPage"
+        [pageSizeOptions]="pageSizeOptions"
+        (pageChange)="onPageChange($event)"
+        (itemsPerPageChange)="onItemsPerPageChange($event)"
+      ></app-pagination>
+    </div>
+  }
+
+  @if (!loading && extrasFiltrados.length > 0) {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+      @for (extra of extrasPaginados; track extra.id) {
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col relative group"
+             [ngClass]="esAgotado(extra) ? 'opacity-75 grayscale-[0.5]' : ''">
+          
+          @if (extra.stockQuantity !== undefined) {
+            <div class="absolute top-3 right-3 z-20">
+              @if (esAgotado(extra)) {
+                <span class="bg-gray-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow">Agotado</span>
+              } @else if (extra.lowStock) {
+                <span class="bg-amber-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow">¡Quedan {{ extra.stockQuantity }}!</span>
+              } @else {
+                <span class="bg-emerald-600/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow">Stock: {{ extra.stockQuantity }}</span>
+              }
+            </div>
+          }
+
+          <div class="h-44 bg-gray-50 flex items-center justify-center overflow-hidden cursor-pointer"
+               (click)="!esAgotado(extra) && agregarAlCarrito(extra)"
+               (keydown.enter)="!esAgotado(extra) && agregarAlCarrito(extra)"
+               role="button"
+               tabindex="0"
+               [attr.aria-label]="'Agregar ' + extra.name + ' al carrito'">
+            @if (extra.imageUrl && !extra.imageError) {
+              <img [src]="getImageUrl(extra.imageUrl)" [alt]="extra.name"
+                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                   loading="lazy"
+                   (error)="extra.imageError = true">
+            } @else {
+              <div class="flex flex-col items-center justify-center text-gray-300">
+                <i class="bi text-4xl" [ngClass]="obtenerIconoCategoria(extra.category || '')"></i>
+              </div>
+            }
+          </div>
+
+          <div class="p-6 flex flex-col flex-1 relative z-10">
+            <div class="mb-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold w-max"
+                 [ngClass]="{
+                   'bg-blue-50 text-blue-700': extra.category === 'BEBIDA',
+                   'bg-amber-50 text-amber-700': extra.category === 'POSTRE',
+                   'bg-purple-50 text-purple-700': extra.category === 'COMPLEMENTO',
+                   'bg-gray-100 text-gray-700': extra.category !== 'BEBIDA' && extra.category !== 'POSTRE' && extra.category !== 'COMPLEMENTO'
+                 }">
+              <i class="bi" [ngClass]="obtenerIconoCategoria(extra.category || '')"></i>
+              {{ obtenerNombreCategoria(extra.category || '') }}
+            </div>
+
+            <h3 class="text-lg font-bold text-gray-900 mb-2 line-clamp-1 hover:text-red-700 transition-colors cursor-pointer"
+                (click)="!esAgotado(extra) && agregarAlCarrito(extra)">{{ extra.name }}</h3>
+            
+            @if (extra.description) {
+              <p class="text-sm text-gray-600 mb-5 line-clamp-2 flex-1">{{ extra.description }}</p>
+            } @else {
+              <div class="mb-5 flex-1"></div>
+            }
+
+            <div class="flex items-center justify-between mt-auto pt-4 border-t border-gray-100">
+              <div class="flex flex-col">
+                <span class="text-xl font-bold text-emerald-700 eco-num">S/ {{ extra.price | number:'1.2-2' }}</span>
+              </div>
+
+              <button 
+                type="button"
+                class="px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer"
+                [ngClass]="!esAgotado(extra) ? 'bg-red-700 hover:bg-red-800 text-white shadow-sm' : 'bg-gray-200 text-gray-500 cursor-not-allowed'"
+                (click)="agregarAlCarrito(extra)"
+                [disabled]="esAgotado(extra)"
+                [attr.aria-label]="'Agregar ' + extra.name + ' al carrito'">
+                <i class="bi bi-cart-plus-fill text-base" aria-hidden="true"></i>
+                <span class="hidden sm:inline">Agregar</span>
+              </button>
+            </div>
+          </div>
+
+          @if (esAgotado(extra)) {
+            <div class="absolute inset-0 bg-white/60 backdrop-blur-[1px] flex items-center justify-center z-20">
+              <span class="bg-red-600 text-white font-bold px-4 py-2 rounded-xl transform -rotate-12 shadow-lg border-2 border-white">
+                Agotado
+              </span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="mb-8 pt-4 border-t border-gray-100">
+      <app-pagination
+        [currentPage]="currentPage"
+        [totalItems]="extrasFiltrados.length"
+        [itemsPerPage]="itemsPerPage"
+        [pageSizeOptions]="pageSizeOptions"
+        (pageChange)="onPageChange($event)"
+        (itemsPerPageChange)="onItemsPerPageChange($event)"
+      ></app-pagination>
+    </div>
+  }
+
+  @if (!loading && extrasFiltrados.length === 0 && !error) {
+    <div class="bg-white rounded-2xl border border-gray-100 p-12 flex flex-col items-center justify-center text-center shadow-sm">
+      <div class="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center text-gray-300 mb-6">
+        <i class="bi bi-search text-5xl"></i>
+      </div>
+      <h3 class="text-xl font-bold text-gray-800 mb-2">No se encontraron extras</h3>
+      <p class="text-gray-500 max-w-sm mb-6">No hay complementos que coincidan con tu búsqueda o filtros actuales.</p>
+      
+      @if (searchTerm || categoriaSeleccionada !== 'TODOS') {
+        <button class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all shadow flex items-center gap-2" (click)="searchTerm = ''; categoriaSeleccionada = 'TODOS'; aplicarFiltros()">
+          <i class="bi bi-arrow-repeat"></i> Ver todos los extras
+        </button>
+      }
+    </div>
+  }
+</div>

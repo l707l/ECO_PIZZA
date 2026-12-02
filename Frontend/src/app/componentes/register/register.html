@@ -1,0 +1,335 @@
+<div class="register-form-section">
+  <div class="register-form-container">
+    <div class="register-header mb-4">
+      <div class="auth-brand-row">
+        <span class="auth-logo-wrap">
+          <img src="/logo.webp" alt="Logo Eco Pizza" />
+        </span>
+        <div class="auth-brand-copy">
+          <span class="auth-brand-name"><span>ECO</span> PIZZA</span>
+        </div>
+      </div>
+      <h2 class="register-title">Crear tu Cuenta</h2>
+      <p class="register-subtitle">¡Regístrate y pide tu Eco Pizza ya!</p>
+    </div>
+
+    <div class="alert alert-success" *ngIf="success">
+      <i class="fas fa-check-circle me-2"></i>
+      {{ success }}
+    </div>
+    <div class="alert alert-error" *ngIf="error">
+      <i class="fas fa-exclamation-circle me-2"></i>
+      {{ error }}
+    </div>
+
+    <div class="loading" *ngIf="loading">
+      <i class="fas fa-spinner fa-spin"></i> Procesando registro...
+    </div>
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" *ngIf="!loading">
+
+      <div class="form-group">
+        <div class="dni-label-row">
+          <label for="dni">DNI <span class="optional-tag">(Opcional)</span></label>
+        </div>
+        <div class="dni-input-row">
+          <div class="input-with-icon dni-input-wrap">
+            <i class="fas fa-id-card" aria-hidden="true"></i>
+            <input
+              type="text"
+              id="dni"
+              formControlName="dni"
+              maxlength="8"
+              placeholder="Ingresa tu DNI (8 dígitos)"
+              [class.error]="registerForm.get('dni')?.invalid && registerForm.get('dni')?.touched"
+              (keyup.enter)="$event.preventDefault(); consultarDniReniec(false)"
+            />
+          </div>
+          <button
+            type="button"
+            class="btn-dni-lookup"
+            (click)="consultarDniReniec(false)"
+            [disabled]="buscandoDni || !(registerForm.get('dni')?.value?.length === 8)"
+          >
+            <i class="fas" [ngClass]="buscandoDni ? 'fa-spinner fa-spin' : 'fa-search'"></i>
+            <span>{{ buscandoDni ? 'Buscando...' : 'Buscar' }}</span>
+          </button>
+        </div>
+        <small class="dni-hint">
+          Autocompleta tu nombre y guárdalo para tus boletas electrónicas.
+        </small>
+        <div *ngIf="dniMensaje" class="dni-feedback dni-feedback-ok">
+          <i class="fas fa-check-circle"></i> {{ dniMensaje }}
+        </div>
+        <div *ngIf="dniError" class="dni-feedback dni-feedback-error">
+          <i class="fas fa-exclamation-triangle"></i> {{ dniError }}
+        </div>
+        <div class="error-message" *ngIf="registerForm.get('dni')?.invalid && registerForm.get('dni')?.touched">
+          <span *ngIf="registerForm.get('dni')?.errors?.['pattern']">El DNI debe tener exactamente 8 dígitos numéricos</span>
+        </div>
+
+        <div *ngIf="registerForm.get('dni')?.value" class="dni-consent-box">
+          <label class="dni-consent-label">
+            <input
+              type="checkbox"
+              formControlName="ageVerified"
+              class="dni-consent-checkbox"
+            />
+            <span>
+              Declaro ser <strong>mayor de edad (+18)</strong> y que el <strong>DNI ingresado me pertenece</strong> para emitir comprobantes electrónicos.
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="name">Nombre <span aria-hidden="true">*</span></label>
+        <div class="input-with-icon">
+          <i class="fas fa-user" aria-hidden="true"></i>
+          <input
+            type="text"
+            id="name"
+            formControlName="name"
+            placeholder="Ingresa tu nombre completo"
+            [class.error]="registerForm.get('name')?.invalid && registerForm.get('name')?.touched"
+            aria-required="true"
+            [attr.aria-invalid]="registerForm.get('name')?.invalid && registerForm.get('name')?.touched ? 'true' : 'false'"
+          />
+        </div>
+        <div class="error-message" *ngIf="registerForm.get('name')?.invalid && registerForm.get('name')?.touched">
+          <span *ngIf="registerForm.get('name')?.errors?.['required']">El nombre es obligatorio</span>
+          <span *ngIf="registerForm.get('name')?.errors?.['minlength']">El nombre debe tener al menos 4 caracteres</span>
+          <span *ngIf="registerForm.get('name')?.errors?.['maxlength']">El nombre no debe exceder los 50 caracteres</span>
+          <span *ngIf="registerForm.get('name')?.errors?.['pattern']">El nombre solo debe contener letras</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Teléfono <span aria-hidden="true">*</span></label>
+        <div class="input-with-icon">
+          <i class="fas fa-phone" aria-hidden="true"></i>
+          <input
+            type="text"
+            id="phone"
+            formControlName="phone"
+            placeholder="Ingresa tu teléfono de 9 dígitos"
+            [class.error]="registerForm.get('phone')?.invalid && registerForm.get('phone')?.touched"
+            aria-required="true"
+            [attr.aria-invalid]="registerForm.get('phone')?.invalid && registerForm.get('phone')?.touched ? 'true' : 'false'"
+          />
+        </div>
+        <div class="error-message" *ngIf="registerForm.get('phone')?.invalid && registerForm.get('phone')?.touched">
+          <span *ngIf="registerForm.get('phone')?.errors?.['required']">El teléfono es obligatorio</span>
+          <span *ngIf="registerForm.get('phone')?.errors?.['pattern']">El teléfono debe tener 9 dígitos y solo contener números</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Correo electrónico <span aria-hidden="true">*</span></label>
+        <div class="input-with-icon">
+          <i class="fas fa-envelope" aria-hidden="true"></i>
+          <input
+            type="email"
+            id="email"
+            formControlName="email"
+            placeholder="tucorreo@gmail.com"
+            [class.error]="registerForm.get('email')?.invalid && registerForm.get('email')?.touched"
+            aria-required="true"
+            [attr.aria-invalid]="registerForm.get('email')?.invalid && registerForm.get('email')?.touched ? 'true' : 'false'"
+          />
+        </div>
+        <div class="error-message" *ngIf="registerForm.get('email')?.invalid && registerForm.get('email')?.touched">
+          <span *ngIf="registerForm.get('email')?.errors?.['required']">El correo es obligatorio</span>
+          <span *ngIf="registerForm.get('email')?.errors?.['email']">Ingrese un correo electrónico válido</span>
+          <span *ngIf="registerForm.get('email')?.errors?.['duplicado']">El correo electrónico ya se encuentra registrado</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Contraseña <span aria-hidden="true">*</span></label>
+        <div class="input-with-icon">
+          <i class="fas fa-lock" aria-hidden="true"></i>
+          <input
+            [type]="showPassword ? 'text' : 'password'"
+            id="password"
+            formControlName="password"
+            placeholder="Crea una contraseña (Ej: Admin123)"
+            [class.error]="registerForm.get('password')?.invalid && registerForm.get('password')?.touched"
+            aria-required="true"
+            [attr.aria-invalid]="registerForm.get('password')?.invalid && registerForm.get('password')?.touched ? 'true' : 'false'"
+          />
+          <button
+            type="button"
+            class="password-toggle-icon"
+            (click)="showPassword = !showPassword"
+            [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <i class="fas" [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="error-message" *ngIf="registerForm.get('password')?.invalid && registerForm.get('password')?.touched">
+          <span *ngIf="registerForm.get('password')?.errors?.['required']">La contraseña es obligatoria</span>
+          <span *ngIf="registerForm.get('password')?.errors?.['minlength']">La contraseña debe tener al menos 6 caracteres</span>
+          <span *ngIf="registerForm.get('password')?.errors?.['maxlength']">La contraseña no debe exceder los 20 caracteres</span>
+          <span *ngIf="registerForm.get('password')?.errors?.['pattern']">La contraseña debe incluir al menos una letra mayúscula y un número</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="confirmPassword">Repetir Contraseña <span aria-hidden="true">*</span></label>
+        <div class="input-with-icon">
+          <i class="fas fa-lock" aria-hidden="true"></i>
+          <input
+            [type]="showConfirmPassword ? 'text' : 'password'"
+            id="confirmPassword"
+            formControlName="confirmPassword"
+            placeholder="Repite la contraseña"
+            [class.error]="registerForm.get('confirmPassword')?.invalid && registerForm.get('confirmPassword')?.touched"
+            aria-required="true"
+            [attr.aria-invalid]="registerForm.get('confirmPassword')?.invalid && registerForm.get('confirmPassword')?.touched ? 'true' : 'false'"
+          />
+          <button
+            type="button"
+            class="password-toggle-icon"
+            (click)="showConfirmPassword = !showConfirmPassword"
+            [attr.aria-label]="showConfirmPassword ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'">
+            <i class="fas" [ngClass]="showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="error-message" *ngIf="registerForm.get('confirmPassword')?.invalid && registerForm.get('confirmPassword')?.touched">
+          <span *ngIf="registerForm.get('confirmPassword')?.errors?.['required']">La confirmación es requerida</span>
+        </div>
+        <div class="error-message" *ngIf="registerForm.hasError('passwordMismatch') && registerForm.get('confirmPassword')?.touched">
+          Las contraseñas no coinciden
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="btn-register"
+        [disabled]="loading || googleLoading"
+      >
+        <i class="fas fa-user-plus" *ngIf="!loading"></i>
+        <i class="fas fa-spinner fa-spin" *ngIf="loading"></i>
+        {{ loading ? 'Creando cuenta...' : 'Crear Cuenta' }}
+      </button>
+
+      <div class="social-divider">
+        <span>o regístrate con</span>
+      </div>
+
+      <button
+        type="button"
+        class="btn-google"
+        [disabled]="loading || googleLoading"
+        (click)="onGoogleRegisterClick()"
+      >
+        <svg *ngIf="!googleLoading" class="google-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"/>
+          <path fill="#34A853" d="M3.6 7.4l3.2 2.4C7.7 7.6 9.7 6 12 6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 8.3 2.5 5.1 4.6 3.6 7.4z"/>
+          <path fill="#FBBC05" d="M12 21.5c2.5 0 4.7-.8 6.3-2.3l-2.9-2.4c-.8.6-1.9 1.1-3.4 1.1-3.8 0-5.2-2.5-5.5-3.8l-3.2 2.5c1.5 3 4.8 4.9 8.7 4.9z"/>
+          <path fill="#4285F4" d="M21.1 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.5c-.3 1.3-1.1 2.4-2.1 3.1l2.9 2.4c1.7-1.6 2.8-4 2.8-7.8z"/>
+        </svg>
+        <i class="fas fa-spinner fa-spin" *ngIf="googleLoading"></i>
+        <span>{{ googleLoading ? 'Conectando con Google...' : 'Registrarse con Google' }}</span>
+      </button>
+
+      <div class="text-center mt-3">
+        <p>¿Ya tienes una cuenta?
+          <a routerLink="/join" class="login-link">Inicia sesión</a>
+        </p>
+      </div>
+    </form>
+  </div>
+
+  <div class="auth-modal-backdrop" *ngIf="showGoogleModal" (click)="closeGoogleModal()">
+    <div class="auth-modal-card" (click)="$event.stopPropagation()">
+      <div class="auth-modal-header">
+        <div class="google-modal-title-group">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"/>
+            <path fill="#34A853" d="M3.6 7.4l3.2 2.4C7.7 7.6 9.7 6 12 6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 8.3 2.5 5.1 4.6 3.6 7.4z"/>
+            <path fill="#FBBC05" d="M12 21.5c2.5 0 4.7-.8 6.3-2.3l-2.9-2.4c-.8.6-1.9 1.1-3.4 1.1-3.8 0-5.2-2.5-5.5-3.8l-3.2 2.5c1.5 3 4.8 4.9 8.7 4.9z"/>
+            <path fill="#4285F4" d="M21.1 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.5c-.3 1.3-1.1 2.4-2.1 3.1l2.9 2.4c1.7-1.6 2.8-4 2.8-7.8z"/>
+          </svg>
+          <div>
+            <h3>Registrarse con Google</h3>
+            <p class="auth-modal-subtitle">Vincula tu correo de Google para entrar de inmediato</p>
+          </div>
+        </div>
+        <button type="button" class="auth-modal-close" (click)="closeGoogleModal()" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="alert alert-error mb-3" *ngIf="googleModalError">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>{{ googleModalError }}</span>
+      </div>
+
+      <div class="auth-modal-body">
+        <label for="regGoogleEmail">Correo de Google</label>
+        <input
+          type="email"
+          id="regGoogleEmail"
+          name="regGoogleEmail"
+          class="modal-input"
+          placeholder="tucorreo@gmail.com"
+          [(ngModel)]="googleEmail"
+          (keyup.enter)="onConfirmGoogleModal()"
+        />
+
+        <label for="regGoogleName">Nombre completo</label>
+        <input
+          type="text"
+          id="regGoogleName"
+          name="regGoogleName"
+          class="modal-input"
+          placeholder="Tu nombre y apellido"
+          [(ngModel)]="googleName"
+          (keyup.enter)="onConfirmGoogleModal()"
+        />
+
+        <label for="regGoogleDni">DNI <span class="optional-tag">(Opcional · Boleta SUNAT)</span></label>
+        <div class="modal-dni-row">
+          <input
+            type="text"
+            id="regGoogleDni"
+            name="regGoogleDni"
+            maxlength="8"
+            class="modal-input"
+            placeholder="8 dígitos (opcional)"
+            [(ngModel)]="googleDni"
+          />
+          <button
+            type="button"
+            class="btn-modal-secondary btn-modal-dni"
+            [disabled]="buscandoDni || googleDni.trim().length !== 8"
+            (click)="consultarDniReniec(true)"
+          >
+            {{ buscandoDni ? 'Buscando...' : 'RENIEC' }}
+          </button>
+        </div>
+
+        <div *ngIf="googleDni.trim().length > 0" class="dni-consent-box">
+          <label class="dni-consent-label">
+            <input
+              type="checkbox"
+              name="regGoogleAgeVerified"
+              [(ngModel)]="googleAgeVerified"
+              class="dni-consent-checkbox"
+            />
+            <span>Confirmo que soy mayor de 18 años (+18) y que estoy usando mi propio DNI.</span>
+          </label>
+        </div>
+
+        <div class="auth-modal-actions">
+          <button type="button" class="btn-modal-secondary" (click)="closeGoogleModal()" [disabled]="googleLoading">
+            Cancelar
+          </button>
+          <button type="button" class="btn-modal-primary" (click)="onConfirmGoogleModal()" [disabled]="googleLoading">
+            <i class="fas fa-spinner fa-spin" *ngIf="googleLoading"></i>
+            {{ googleLoading ? 'Creando...' : 'Continuar con Google' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

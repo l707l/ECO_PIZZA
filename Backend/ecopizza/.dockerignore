@@ -1,0 +1,6 @@
+.gradle
+bin
+.git
+.idea
+*.iml
+.vscode

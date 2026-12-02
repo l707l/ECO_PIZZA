@@ -1,0 +1,14 @@
+{
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Spring Boot-EcoPizzaApplication<ecopizza>",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/Backend/ecopizza",
+      "mainClass": "com.ecopizza.EcoPizzaApplication",
+      "projectName": "ecopizza",
+      "args": "",
+      "envFile": "${workspaceFolder}/.env"
+    }
+  ]
+}

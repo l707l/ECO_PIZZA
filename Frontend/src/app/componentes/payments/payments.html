@@ -1,0 +1,222 @@
+<div class="space-y-6 font-sans">
+  <div class="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <h2 class="eco-page-title">Gestión y Registro de Pagos</h2>
+      <p class="eco-page-subtitle">Pasarelas de pago, confirmaciones de transferencias y conciliación.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        (click)="recargar()"
+        [disabled]="loading"
+        class="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 font-bold px-4 py-2.5 rounded-xl text-sm transition-colors flex items-center gap-2 cursor-pointer"
+      >
+        <i class="bi bi-arrow-clockwise" [class.animate-spin]="loading"></i> Actualizar
+      </button>
+    </div>
+  </div>
+
+  <div
+    *ngIf="loadError"
+    class="bg-red-50 border border-red-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+    role="alert"
+  >
+    <div class="flex items-start sm:items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-wifi-off text-lg"></i>
+      </div>
+      <div>
+        <p class="text-sm font-black text-red-900 m-0">Error de conexión o carga de pagos</p>
+        <p class="text-xs sm:text-sm text-red-700 m-0 mt-0.5">{{ loadError }}</p>
+      </div>
+    </div>
+    <button
+      type="button"
+      (click)="reintentar()"
+      class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 shrink-0 shadow-sm cursor-pointer"
+    >
+      <i class="bi bi-arrow-clockwise"></i> Reintentar
+    </button>
+  </div>
+
+  <div
+    *ngIf="mensaje"
+    class="px-4 py-3 rounded-2xl border flex justify-between items-center text-sm font-medium"
+    [ngClass]="error ? 'bg-red-50 border-red-200 text-red-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'"
+  >
+    <div class="flex items-center gap-2">
+      <i class="bi" [ngClass]="error ? 'bi-exclamation-triangle-fill text-red-600' : 'bi-check-circle-fill text-emerald-600'"></i>
+      <span>{{ mensaje }}</span>
+    </div>
+    <button type="button" (click)="mensaje = ''" class="hover:opacity-75 cursor-pointer">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Total Transacciones</p>
+        <p class="text-2xl font-black text-gray-900 m-0">{{ kpiTotalPagos }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-credit-card-2-front-fill text-lg"></i>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Cobros Completados</p>
+        <p class="text-2xl font-black text-emerald-600 m-0">{{ kpiPagados }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-check-circle-fill text-lg"></i>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Pendientes de Pago</p>
+        <p class="text-2xl font-black text-amber-600 m-0">{{ kpiPendientes }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-clock-history text-lg"></i>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Monto Conciliado</p>
+        <p class="text-2xl font-black text-gray-900 m-0">S/ {{ kpiTotalMonto | number:'1.2-2' }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-cash-stack text-lg"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-3">
+    <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 flex-1">
+      <div class="relative w-full sm:w-64">
+        <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+        <input
+          type="text"
+          [(ngModel)]="terminoBusqueda"
+          (input)="onFiltroChange()"
+          placeholder="Buscar por ID, pedido o transacción..."
+          class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
+        />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold text-gray-400 uppercase">Estado:</span>
+        <select
+          [(ngModel)]="filtroEstado"
+          (change)="onFiltroChange()"
+          class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-semibold text-gray-700 outline-none focus:bg-white focus:border-red-500"
+        >
+          <option value="TODOS">Todos los estados</option>
+          <option value="PAID">Pagados / Completados</option>
+          <option value="PENDING">Pendientes</option>
+          <option value="FAILED">Fallidos</option>
+          <option value="REFUNDED">Reembolsados</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+      <span class="text-xs font-bold text-gray-500">
+        {{ filteredPayments.length }} pago{{ filteredPayments.length === 1 ? '' : 's' }}
+      </span>
+      <button
+        *ngIf="terminoBusqueda || filtroEstado !== 'TODOS'"
+        type="button"
+        (click)="limpiarFiltros()"
+        class="text-xs font-bold text-red-600 hover:text-red-700 underline cursor-pointer"
+      >
+        Limpiar filtros
+      </button>
+    </div>
+  </div>
+
+  <app-ui-skeleton *ngIf="loading" variant="table" [rows]="6" [cols]="6" label="Cargando registros de pagos..."></app-ui-skeleton>
+
+  <div *ngIf="!loading" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[760px]">
+        <thead>
+          <tr class="bg-gray-900 text-white text-xs uppercase tracking-wider">
+            <th class="py-3.5 px-4 font-bold">ID Pago</th>
+            <th class="py-3.5 px-4 font-bold">Orden Asociada</th>
+            <th class="py-3.5 px-4 font-bold text-right">Monto</th>
+            <th class="py-3.5 px-4 font-bold text-center">Estado</th>
+            <th class="py-3.5 px-4 font-bold">ID Transacción</th>
+            <th class="py-3.5 px-4 font-bold text-right">Fecha Registro</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 text-sm">
+          <tr
+            *ngFor="let payment of paymentsPaginados; trackBy: trackByPaymentId"
+            class="hover:bg-gray-50 transition-colors"
+          >
+            <td class="py-3 px-4 eco-num font-bold text-gray-800">#{{ payment.id }}</td>
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg text-xs font-bold border border-blue-100">
+                <i class="bi bi-bag-check"></i> Pedido #{{ payment.orderId }}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <span class="text-emerald-600 font-black text-base">S/ {{ payment.amount | number:'1.2-2' }}</span>
+            </td>
+            <td class="py-3 px-4 text-center">
+              <span
+                class="px-2.5 py-1 rounded-full text-xs font-black inline-flex items-center gap-1.5 uppercase"
+                [ngClass]="{
+                  'bg-amber-100 text-amber-800': payment.status === 'PENDING',
+                  'bg-emerald-100 text-emerald-800': payment.status === 'PAID',
+                  'bg-red-100 text-red-800': payment.status === 'FAILED',
+                  'bg-gray-100 text-gray-700': payment.status === 'REFUNDED'
+                }"
+              >
+                <i class="bi" [ngClass]="{
+                  'bi-clock': payment.status === 'PENDING',
+                  'bi-check-circle-fill': payment.status === 'PAID',
+                  'bi-x-circle-fill': payment.status === 'FAILED',
+                  'bi-arrow-counterclockwise': payment.status === 'REFUNDED'
+                }"></i>
+                {{ getEstadoTexto(payment.status) }}
+              </span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="text-xs eco-num bg-gray-100 text-gray-700 px-2.5 py-1 rounded-lg border border-gray-200" *ngIf="payment.transactionId">
+                {{ payment.transactionId }}
+              </span>
+              <span class="text-xs text-gray-400 italic" *ngIf="!payment.transactionId">N/A</span>
+            </td>
+            <td class="py-3 px-4 text-right text-xs text-gray-500 font-medium">
+              {{ payment.createdAt | date:'dd/MM/yyyy HH:mm' }}
+            </td>
+          </tr>
+          <tr *ngIf="filteredPayments.length === 0">
+            <td colspan="6" class="py-12 text-center text-gray-400">
+              <i class="bi bi-credit-card-2-front text-3xl text-gray-300 block mb-2"></i>
+              <p class="font-bold text-gray-600 text-sm m-0">No se encontraron pagos</p>
+              <p class="text-xs text-gray-400 mt-1 mb-0">No hay pagos que coincidan con los filtros seleccionados.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="p-4 border-t border-gray-100" *ngIf="filteredPayments.length > 0">
+      <app-pagination
+        [currentPage]="currentPage"
+        [totalItems]="filteredPayments.length"
+        [itemsPerPage]="itemsPerPage"
+        [pageSizeOptions]="pageSizeOptions"
+        (pageChange)="onPageChange($event)"
+        (itemsPerPageChange)="onItemsPerPageChange($event)"
+      ></app-pagination>
+    </div>
+  </div>
+</div>

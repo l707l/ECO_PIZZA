@@ -1,0 +1,332 @@
+<main class="container mx-auto px-4 md:px-8 py-8" aria-label="Menú de Pizzas">
+  <div class="mb-8">
+    <div class="relative">
+      <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
+        Favoritos del Menú
+      </h2>
+      <div class="w-16 h-1 rounded-full bg-[#b91c1c] mt-2 eco-section-bar"></div>
+    </div>
+  </div>
+
+  @if (error && !loading) {
+    <div class="eco-state-error mb-8" role="alert">
+      <i class="bi bi-exclamation-triangle-fill text-3xl text-red-600 mb-3" aria-hidden="true"></i>
+      <h3 class="text-lg font-bold text-gray-900 mb-1">No pudimos cargar el menú</h3>
+      <p class="text-sm text-gray-600 mb-4">{{ error }}</p>
+      <button type="button" class="eco-btn eco-btn-primary" (click)="cargarDatosIniciales()">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Reintentar
+      </button>
+    </div>
+  }
+
+  @if (!loading && !error && pizzas.length > 0) {
+    <div class="mb-8">
+      <div class="relative max-w-md">
+        <i class="bi bi-search absolute left-3 top-3 text-gray-400" aria-hidden="true"></i>
+        <input
+          #searchInput
+          type="text"
+          aria-label="  Buscar pizzas"
+          class="eco-input pl-10 pr-10"
+          placeholder="Buscar pizzas..."
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="filtrarPizzas()"
+        >
+        @if (searchTerm) {
+          <button type="button" aria-label="Limpiar búsqueda" class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-700 cursor-pointer bg-transparent border-0" (click)="limpiarBuscador()">
+            <i class="bi bi-x-lg text-base" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @if (loading) {
+    <div class="py-4">
+      <app-ui-skeleton variant="cards" [count]="6" [columns]="3" label="Cargando menú de pizzas..."></app-ui-skeleton>
+    </div>
+  }
+
+  @if (!loading && pizzasFiltradas.length > 0) {
+    <div class="mb-6 pb-4 border-b border-gray-100">
+      <app-pagination
+        [currentPage]="currentPage"
+        [totalItems]="pizzasFiltradas.length"
+        [itemsPerPage]="itemsPerPage"
+        [pageSizeOptions]="pageSizeOptions"
+        (pageChange)="onPageChange($event)"
+        (itemsPerPageChange)="onItemsPerPageChange($event)"
+      ></app-pagination>
+    </div>
+  }
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-7" aria-label="Lista de pizzas disponibles">
+    @for (pizza of pizzasPaginadas; track pizza.id; let i = $index) {
+      <div class="animate-fadeIn transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-sm hover:shadow-xl hover:-translate-y-1.5 flex flex-col h-full relative font-sans group cursor-pointer" [id]="'pizza-' + pizza.id">
+
+        <div class="absolute top-3 right-3 z-10 flex flex-col items-end gap-1">
+          @if (esPizzaAgotada(pizza)) {
+            <span class="eco-badge eco-badge-neutral shadow-sm">Agotado</span>
+          } @else if (pizza.lowStock || (pizza.availableStock !== undefined && pizza.availableStock <= 5)) {
+            <span class="eco-badge eco-badge-warning shadow-sm">Últimas {{ pizza.availableStock }}</span>
+          } @else if ((i < 2 && !searchTerm) || pizza.isPopular) {
+            <span class="eco-badge bg-red-700 text-white border-red-700 shadow-sm">Popular</span>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="absolute top-3 left-3 z-10 bg-white/95 rounded-full w-9 h-9 flex items-center justify-center shadow-sm border border-gray-200 hover:bg-white transition-colors cursor-pointer"
+          (click)="toggleFavorito(pizza.id || 0, $event)"
+          [attr.aria-pressed]="esFavorito(pizza.id || 0)"
+          [attr.aria-label]="esFavorito(pizza.id || 0) ? 'Quitar ' + pizza.name + ' de favoritos' : 'Agregar ' + pizza.name + ' a favoritos'"
+          [title]="esFavorito(pizza.id || 0) ? 'Quitar de favoritos' : 'Agregar a favoritos'"
+        >
+          <i class="bi text-base" aria-hidden="true" [class.bi-heart-fill]="esFavorito(pizza.id || 0)" [class.bi-heart]="!esFavorito(pizza.id || 0)" [class.text-red-600]="esFavorito(pizza.id || 0)" [class.text-gray-600]="!esFavorito(pizza.id || 0)"></i>
+        </button>
+
+        <div class="relative pt-[75%] bg-gray-50 overflow-hidden cursor-pointer"
+             (click)="!esPizzaAgotada(pizza) && abrirModalPersonalizacion(pizza)"
+             (keydown.enter)="!esPizzaAgotada(pizza) && abrirModalPersonalizacion(pizza)"
+             role="button"
+             tabindex="0"
+             [attr.aria-label]="'Agregar o personalizar ' + pizza.name">
+          <img
+            [src]="getOptimizedImageUrl(pizza.imageUrl)"
+            [alt]="pizza.name"
+            class="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
+            [class.grayscale]="esPizzaAgotada(pizza)"
+            [loading]="i < 3 ? 'eager' : 'lazy'"
+            (load)="onImageLoad(pizza.id || 0)"
+            (error)="onImageError($event)"
+          >
+        </div>
+
+        <div class="p-6 flex flex-col flex-grow border-t border-gray-100">
+          <h3 class="text-lg sm:text-xl font-bold text-gray-900 mb-2 hover:text-red-700 transition-colors cursor-pointer"
+              (click)="!esPizzaAgotada(pizza) && abrirModalPersonalizacion(pizza)">{{ pizza.name }}</h3>
+          <p class="text-gray-600 text-sm mb-5 flex-grow leading-relaxed">{{ pizza.description || 'Masa artesanal con ingredientes frescos' }}</p>
+
+          <div class="flex items-center justify-between mt-auto">
+            <div class="text-red-700 font-bold text-xl eco-num">
+              S/ {{ pizza.price | number:'1.2-2' }}
+            </div>
+            <button
+              type="button"
+              class="w-10 h-10 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+              [ngClass]="esPizzaAgotada(pizza) ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-[#161616] hover:bg-[#166534] text-white'"
+              [disabled]="esPizzaAgotada(pizza)"
+              (click)="abrirModalPersonalizacion(pizza)"
+              [attr.aria-label]="'Agregar ' + pizza.name + ' al carrito'"
+            >
+              <i class="bi bi-cart-plus text-lg" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (!loading && pizzasFiltradas.length > 0) {
+    <div class="mt-8 pt-6 border-t border-gray-200">
+      <app-pagination
+        [currentPage]="currentPage"
+        [totalItems]="pizzasFiltradas.length"
+        [itemsPerPage]="itemsPerPage"
+        [pageSizeOptions]="pageSizeOptions"
+        (pageChange)="onPageChange($event)"
+        (itemsPerPageChange)="onItemsPerPageChange($event)"
+      ></app-pagination>
+    </div>
+  }
+
+  @if (!loading && !error && pizzasFiltradas.length === 0) {
+    <div class="eco-state-empty my-6">
+      <i class="bi bi-search text-4xl text-gray-400 mb-3" aria-hidden="true"></i>
+      <h3 class="text-xl font-bold text-gray-900 mb-1">No encontramos pizzas</h3>
+      <p class="text-sm text-gray-600 mb-4">Intenta con otra búsqueda o vuelve más tarde.</p>
+      @if (searchTerm) {
+        <button type="button" class="eco-btn eco-btn-secondary" (click)="limpiarBuscador()">
+          Ver todas las pizzas
+        </button>
+      }
+    </div>
+  }
+</main>
+
+@if (mostrarModalRapido && pizzaSeleccionada) {
+  <div class="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 animate-fadeIn" style="z-index: 9999;" aria-modal="true" aria-labelledby="modal-rapido-title" (click)="cerrarModalRapido()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden relative animate-modalPop" (click)="$event.stopPropagation()">
+
+      <div class="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between shrink-0">
+        <h5 class="text-lg sm:text-xl font-bold text-gray-900 m-0 pr-2" id="modal-rapido-title">
+          {{ pizzaSeleccionada.name }}
+        </h5>
+        <button
+          type="button"
+          class="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-900 transition-colors shrink-0"
+          (click)="cerrarModalRapido()"
+          aria-label="Cerrar diálogo"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1">
+        <h6 class="text-xs sm:text-sm font-semibold text-gray-600 uppercase tracking-wider mb-3 sm:mb-4" id="sizes-label">
+          Selecciona el Tamaño <span class="text-red-500">*</span>
+        </h6>
+        <div class="grid grid-cols-2 gap-3" aria-labelledby="sizes-label">
+          @for (tamano of tamanosDisponibles; track tamano.id) {
+            <button
+              type="button"
+              class="relative border-2 rounded-xl p-3 sm:p-4 transition-all duration-200 flex flex-col items-center justify-center text-center group bg-transparent"
+              [disabled]="getStockParaTamano(pizzaSeleccionada, tamano) <= 0"
+              [ngClass]="getStockParaTamano(pizzaSeleccionada, tamano) <= 0 ? 'border-gray-200 bg-gray-100 opacity-50 cursor-not-allowed' : (tamanoSeleccionado?.id === tamano.id ? 'border-red-600 bg-red-50/50 cursor-pointer' : 'border-gray-200 hover:border-red-300 hover:bg-gray-50 cursor-pointer')"
+              (click)="seleccionarTamano(tamano)"
+              [attr.aria-pressed]="tamanoSeleccionado?.id === tamano.id"
+            >
+              @if (tamanoSeleccionado?.id === tamano.id) {
+                <div class="absolute top-2 right-2 text-red-600">
+                  <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                </div>
+              }
+              <i class="bi bi-pie-chart-fill text-2xl mb-1.5" aria-hidden="true" [ngClass]="tamanoSeleccionado?.id === tamano.id ? 'text-red-600' : 'text-gray-400 group-hover:text-red-400'"></i>
+              <span class="font-bold text-gray-900 text-sm sm:text-base">{{ tamano.name }}</span>
+              <span class="text-xs sm:text-sm text-gray-500 font-medium mt-1 eco-num">{{ formatearPrecio((pizzaSeleccionada.price || 0) + (tamano.extraCost || 0)) }}</span>
+              <span class="text-[11px] font-bold mt-1" [ngClass]="getStockParaTamano(pizzaSeleccionada, tamano) > 0 ? 'text-emerald-600' : 'text-red-500'">
+                {{ getStockParaTamano(pizzaSeleccionada, tamano) > 0 ? ('Disp: ' + getStockParaTamano(pizzaSeleccionada, tamano)) : 'Agotado' }}
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 border-t border-gray-100 bg-gray-50 flex gap-3 shrink-0">
+        <button type="button" class="flex-1 py-2.5 sm:py-3 px-4 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 transition-colors text-sm" (click)="cerrarModalRapido()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="flex-1 py-2.5 sm:py-3 px-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
+          [disabled]="!tamanoSeleccionado"
+          (click)="agregarAlCarritoRapido()"
+          [attr.aria-label]="tamanoSeleccionado ? 'Agregar ' + pizzaSeleccionada.name + ' al carrito' : 'Selecciona un tamaño para agregar al carrito'"
+        >
+          <i class="bi bi-cart-plus-fill"></i> Agregar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (mostrarModal && pizzaSeleccionada) {
+  <div class="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 animate-fadeIn" style="z-index: 9999;" aria-modal="true" aria-labelledby="modal-personalizacion-title" (click)="cerrarModal()" (keydown.escape)="cerrarModal()" tabindex="0">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl relative animate-modalPop max-h-[90dvh] flex flex-col overflow-hidden" (click)="$event.stopPropagation()">
+
+      <div class="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between shrink-0">
+        <h5 class="text-lg sm:text-xl font-bold text-gray-900 flex items-center gap-2 m-0 pr-2" id="modal-personalizacion-title">
+          <span>Personaliza tu {{ pizzaSeleccionada.name }}</span>
+        </h5>
+        <button
+          type="button"
+          class="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-900 transition-colors shrink-0"
+          (click)="cerrarModal()"
+          aria-label="Cerrar diálogo"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1">
+        <div class="mb-6 sm:mb-8">
+          <h6 class="text-xs sm:text-sm font-semibold text-gray-600 uppercase tracking-wider mb-3 sm:mb-4" id="sizes-label-personalizacion">
+            Selecciona el Tamaño <span class="text-red-500">*</span>
+          </h6>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-labelledby="sizes-label-personalizacion">
+            @for (tamano of tamanosDisponibles; track tamano.id) {
+              <div
+                class="relative border-2 rounded-xl p-3.5 sm:p-4 transition-all duration-200 flex flex-col items-center justify-center text-center group"
+                [ngClass]="getStockParaTamano(pizzaSeleccionada, tamano) <= 0 ? 'border-gray-200 bg-gray-100 opacity-50 cursor-not-allowed' : (tamanoSeleccionado?.id === tamano.id ? 'border-red-600 bg-red-50/50 shadow-md cursor-pointer' : 'border-gray-200 hover:border-red-300 hover:bg-gray-50 cursor-pointer')"
+                (click)="seleccionarTamano(tamano)"
+                [attr.aria-pressed]="tamanoSeleccionado?.id === tamano.id"
+              >
+                @if (tamanoSeleccionado?.id === tamano.id) {
+                  <div class="absolute top-2 right-2 text-red-600">
+                    <i class="bi bi-check-circle-fill"></i>
+                  </div>
+                }
+                <i class="bi bi-pie-chart-fill text-2xl sm:text-3xl mb-2" [ngClass]="tamanoSeleccionado?.id === tamano.id ? 'text-red-600' : 'text-gray-400 group-hover:text-red-400'"></i>
+                <span class="font-bold text-gray-900">{{ tamano.name }}</span>
+                <span class="text-xs text-gray-500 my-1 line-clamp-2 min-h-[2rem]">{{ tamano.description }}</span>
+                <span class="text-sm text-gray-900 font-bold mt-1">+ {{ formatearPrecio(tamano.extraCost || 0) }}</span>
+                <span class="text-[11px] font-bold mt-1" [ngClass]="getStockParaTamano(pizzaSeleccionada, tamano) > 0 ? 'text-emerald-600' : 'text-red-500'">
+                  {{ getStockParaTamano(pizzaSeleccionada, tamano) > 0 ? ('Disp: ' + getStockParaTamano(pizzaSeleccionada, tamano)) : 'Agotado' }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div>
+          <h6 class="text-xs sm:text-sm font-semibold text-gray-600 uppercase tracking-wider mb-3 sm:mb-4" id="ingredientes-label">
+            Ingredientes Extra (Opcional)
+          </h6>
+          @if (ingredientesDisponibles.length === 0) {
+            <p class="text-gray-500 italic bg-gray-50 p-4 rounded-xl text-center">No hay ingredientes adicionales disponibles</p>
+          } @else {
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3" aria-labelledby="ingredientes-label">
+              @for (ingrediente of ingredientesDisponibles; track ingrediente.id) {
+                <label
+                  class="flex items-center p-3 border-2 rounded-xl cursor-pointer transition-all duration-200 group"
+                  [ngClass]="extrasSeleccionados.includes(ingrediente.id?.toString() || '') ? 'border-red-600 bg-red-50/30' : 'border-gray-200 hover:border-red-300'"
+                >
+                  <div class="flex-grow min-w-0">
+                    <div class="font-bold text-gray-900 text-sm sm:text-base">{{ ingrediente.name }}</div>
+                    <div class="text-xs sm:text-sm text-red-600 font-medium">+ {{ formatearPrecio(ingrediente.extraCost || 0) }}</div>
+                  </div>
+                  <div class="ml-3 flex-shrink-0">
+                    <input
+                      class="w-5 h-5 text-red-600 bg-gray-100 border-gray-300 rounded focus:ring-red-500 cursor-pointer"
+                      type="checkbox"
+                      [checked]="extrasSeleccionados.includes(ingrediente.id?.toString() || '')"
+                      (change)="toggleExtra(ingrediente.id?.toString() || '')"
+                    >
+                  </div>
+                </label>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 border-t border-gray-100 bg-gray-50 shrink-0">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1 sm:gap-3 mb-3 sm:mb-4 bg-white p-3.5 sm:p-4 rounded-xl border border-gray-200 shadow-sm">
+          <div class="w-full sm:w-auto min-w-0">
+            <h6 class="text-xs sm:text-sm text-gray-500 font-medium uppercase tracking-wider m-0">Total Calculado</h6>
+            <div class="text-xs text-gray-400 truncate max-w-full sm:max-w-[260px]">{{ descripcionPersonalizacion || 'Selecciona opciones...' }}</div>
+          </div>
+          <div class="text-xl sm:text-2xl font-black text-red-600 shrink-0">
+            {{ formatearPrecio(precioCalculado) }}
+          </div>
+        </div>
+
+        <div class="flex gap-2.5 sm:gap-3">
+          <button type="button" class="w-1/3 py-2.5 sm:py-3 px-3 sm:px-4 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 transition-colors text-sm" (click)="cerrarModal()">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="w-2/3 py-2.5 sm:py-3 px-3 sm:px-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-red-600/30 text-sm"
+            [disabled]="!tamanoSeleccionado"
+            (click)="agregarAlCarritoPersonalizado()"
+            [attr.aria-label]="tamanoSeleccionado ? 'Agregar ' + pizzaSeleccionada.name + ' personalizada al carrito' : 'Selecciona un tamaño para agregar al carrito'"
+          >
+            <i class="bi bi-cart-plus-fill text-base sm:text-lg"></i> Agregar al Carrito
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+}

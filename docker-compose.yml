@@ -1,0 +1,42 @@
+name: ecopizza
+
+services:
+  backend:
+    image: ecopizza-backend:latest
+    container_name: ecopizza-backend-1
+    build:
+      context: Backend/ecopizza
+      dockerfile: Dockerfile
+    ports:
+      - "8089:8089"
+    env_file:
+      - ./.env
+    environment:
+      - DB_URL=jdbc:sqlserver://host.docker.internal:1433;databaseName=ecopizza_bd;encrypt=true;trustServerCertificate=true;
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./Backend/ecopizza/uploads:/app/uploads
+      - ./.env:/app/.env:ro
+    restart: unless-stopped
+
+  frontend:
+    image: ecopizza-frontend:latest
+    container_name: ecopizza-frontend-1
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+      - "4200:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: ecopizza-tunnel-1
+    command: tunnel --no-autoupdate --url http://frontend:80
+    depends_on:
+      - frontend
+    restart: unless-stopped

@@ -1,0 +1,741 @@
+<div class="space-y-6 font-sans">
+  <div class="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <h2 class="eco-page-title">Gestión de Usuarios</h2>
+      <p class="eco-page-subtitle">Cuentas de clientes y administradores, estados de acceso y auditoría.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button type="button" (click)="recargar()" [disabled]="loading"
+              class="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 font-bold px-4 py-2.5 rounded-xl text-sm transition-colors flex items-center gap-2 cursor-pointer">
+        <i class="bi bi-arrow-clockwise" [class.animate-spin]="loading"></i> Actualizar
+      </button>
+      <button type="button" (click)="abrirModalLogs()"
+              class="bg-gray-900 hover:bg-black text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition-colors flex items-center gap-2 cursor-pointer">
+        <i class="bi bi-shield-lock"></i> Logs del Sistema
+      </button>
+      <button type="button" (click)="abrirFormulario()"
+              class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition-colors flex items-center gap-2 cursor-pointer">
+        <i class="bi bi-plus-lg"></i> Nuevo Usuario
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="loadError" class="bg-red-50 border border-red-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="alert">
+    <div class="flex items-start sm:items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-wifi-off text-lg"></i>
+      </div>
+      <div>
+        <p class="text-sm font-black text-red-900 m-0">Error de conexión o carga de datos</p>
+        <p class="text-xs sm:text-sm text-red-700 m-0 mt-0.5">{{ loadError }}</p>
+      </div>
+    </div>
+    <button type="button" (click)="reintentar()"
+            class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 shrink-0 shadow-sm cursor-pointer">
+      <i class="bi bi-arrow-clockwise"></i> Reintentar
+    </button>
+  </div>
+
+  <div *ngIf="success" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-sm font-medium">
+    <div class="flex items-center gap-2">
+      <i class="bi bi-check-circle-fill text-emerald-600"></i>
+      <span>{{ success }}</span>
+    </div>
+    <button type="button" class="text-emerald-700 hover:text-emerald-900 cursor-pointer" (click)="success = ''">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <div *ngIf="error && !showForm" class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-sm font-medium">
+    <div class="flex items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill text-red-600"></i>
+      <span>{{ error }}</span>
+    </div>
+    <button type="button" class="text-red-700 hover:text-red-900 cursor-pointer" (click)="error = ''">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-500 m-0">Total Usuarios</p>
+        <p class="text-2xl font-black text-gray-900 m-0 mt-1">{{ kpiTotal }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-gray-100 text-gray-800 flex items-center justify-center shrink-0">
+        <i class="bi bi-people-fill text-lg"></i>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-500 m-0">Clientes</p>
+        <p class="text-2xl font-black text-gray-900 m-0 mt-1">{{ kpiClientes }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0">
+        <i class="bi bi-person-badge text-lg"></i>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-500 m-0">Administradores</p>
+        <p class="text-2xl font-black text-red-600 m-0 mt-1">{{ kpiAdmins }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-shield-check text-lg"></i>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-500 m-0">Cuentas Activas</p>
+        <p class="text-2xl font-black text-emerald-600 m-0 mt-1">{{ kpiActivos }}</p>
+      </div>
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+        <i class="bi bi-check-circle-fill text-lg"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm space-y-4">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="relative flex-1 max-w-md">
+        <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+        <input
+          type="text"
+          [(ngModel)]="busqueda"
+          (ngModelChange)="onBusquedaChange()"
+          placeholder="Buscar por nombre, correo, teléfono o ID..."
+          class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm text-gray-800 transition-all"
+        />
+        <button *ngIf="busqueda" type="button" (click)="busqueda = ''; onBusquedaChange()"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                title="Limpiar búsqueda">
+          <i class="bi bi-x-circle-fill"></i>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs text-gray-500 font-semibold">
+        <span>Mostrando <strong class="text-gray-900">{{ usuarios.length }}</strong> de {{ kpiTotal }} usuarios</span>
+        <button *ngIf="busqueda || filtroActivo !== 'todos'" type="button" (click)="limpiarFiltros()"
+                class="text-red-600 hover:text-red-700 font-bold underline ml-2 cursor-pointer">
+          Limpiar filtros
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-bold uppercase tracking-wider text-gray-400 mr-1 flex items-center gap-1">
+        <i class="bi bi-funnel"></i> Filtrar:
+      </span>
+      <button type="button" (click)="cambiarFiltro('todos')"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors border cursor-pointer"
+              [ngClass]="filtroActivo === 'todos' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'">
+        Todos
+      </button>
+      <button type="button" (click)="cambiarFiltro('clientes')"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors border cursor-pointer"
+              [ngClass]="filtroActivo === 'clientes' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'">
+        Clientes
+      </button>
+      <button type="button" (click)="cambiarFiltro('admins')"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors border cursor-pointer"
+              [ngClass]="filtroActivo === 'admins' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'">
+        Administradores
+      </button>
+      <button type="button" (click)="cambiarFiltro('activos')"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors border cursor-pointer"
+              [ngClass]="filtroActivo === 'activos' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'">
+        Solo Activos
+      </button>
+      <button type="button" (click)="cambiarFiltro('inactivos')"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors border cursor-pointer"
+              [ngClass]="filtroActivo === 'inactivos' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'">
+        Inactivos
+      </button>
+      <button type="button" (click)="cambiarFiltro('admins-activos')"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors border cursor-pointer"
+              [ngClass]="filtroActivo === 'admins-activos' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'">
+        Admins Activos
+      </button>
+    </div>
+  </div>
+
+  <app-ui-skeleton *ngIf="loading" variant="table" [rows]="6" [cols]="6" label="Cargando usuarios..."></app-ui-skeleton>
+
+  <div *ngIf="!loading && !loadError" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+    <div *ngIf="usuarios.length > 0">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[920px]">
+          <thead class="bg-gray-900 text-white text-[11px] font-bold uppercase tracking-wider">
+            <tr>
+              <th class="py-3.5 px-5">Usuario</th>
+              <th class="py-3.5 px-5">Contacto</th>
+              <th class="py-3.5 px-5">Rol</th>
+              <th class="py-3.5 px-5">Estado</th>
+              <th class="py-3.5 px-5">Actividad</th>
+              <th class="py-3.5 px-5 text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="text-sm divide-y divide-gray-100">
+            <tr *ngFor="let usuario of usuariosPaginados; trackBy: trackByUsuario"
+                class="hover:bg-gray-50 transition-colors"
+                [ngClass]="{
+                  'bg-emerald-50/30': esUsuarioActual(usuario.email),
+                  'bg-red-50/30': esCuentaBloqueada(usuario)
+                }">
+              <td class="py-3.5 px-5">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-white shrink-0 shadow-xs"
+                       [ngClass]="usuario.role === 'ADMIN' ? 'bg-red-600' : 'bg-gray-800'">
+                    {{ (usuario.name || '?').charAt(0).toUpperCase() }}
+                  </div>
+                  <div>
+                    <p class="font-bold text-gray-900 m-0 flex items-center gap-2">
+                      {{ usuario.name }}
+                      <span *ngIf="esUsuarioActual(usuario.email)" class="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-wider">Tú</span>
+                    </p>
+                    <p class="text-xs text-gray-400 eco-num m-0 mt-0.5">ID #{{ usuario.id }}</p>
+                  </div>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-5">
+                <div class="flex flex-col gap-1">
+                  <span class="text-gray-700 font-medium flex items-center gap-1.5">
+                    <i class="bi bi-envelope text-gray-400"></i> {{ usuario.email }}
+                  </span>
+                  <span class="text-gray-500 text-xs flex items-center gap-1.5" *ngIf="usuario.phone">
+                    <i class="bi bi-telephone text-gray-400"></i> {{ usuario.phone }}
+                  </span>
+                  <span class="text-gray-400 text-xs italic" *ngIf="!usuario.phone">Sin teléfono</span>
+                  <span class="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md inline-flex items-center gap-1 w-fit" *ngIf="usuario.dni">
+                    <i class="bi bi-person-vcard"></i> DNI: {{ usuario.dni }}
+                  </span>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-5">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border"
+                      [ngClass]="usuario.role === 'ADMIN' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-gray-100 text-gray-700 border-gray-200'">
+                  <i class="bi" [ngClass]="usuario.role === 'ADMIN' ? 'bi-shield-check' : 'bi-person'"></i>
+                  {{ obtenerRolTexto(usuario.role) }}
+                </span>
+              </td>
+
+              <td class="py-3.5 px-5">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border"
+                      [ngClass]="esCuentaBloqueada(usuario)
+                        ? 'bg-red-50 text-red-700 border-red-200'
+                        : (estaActivo(usuario) ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200')">
+                  <i class="bi" [ngClass]="esCuentaBloqueada(usuario) ? 'bi-lock-fill' : (estaActivo(usuario) ? 'bi-check-circle-fill' : 'bi-pause-circle-fill')"></i>
+                  {{ esCuentaBloqueada(usuario) ? 'BLOQUEADA' : (estaActivo(usuario) ? 'ACTIVO' : 'INACTIVO') }}
+                </span>
+              </td>
+
+              <td class="py-3.5 px-5">
+                <div class="flex flex-col gap-1">
+                  <span class="text-xs text-gray-600 flex items-center gap-1.5" *ngIf="usuario.lastLogin">
+                    <i class="bi bi-clock-history text-gray-400"></i>
+                    <span [title]="formatearFechaCompleta(usuario.lastLogin)">{{ formatearFechaRelativa(usuario.lastLogin) }}</span>
+                  </span>
+                  <span class="text-xs text-gray-400 italic" *ngIf="!usuario.lastLogin">Nunca ha ingresado</span>
+
+                  <div class="flex items-center gap-1"
+                       [ngClass]="(usuario.loginAttempts || 0) >= 3 ? 'text-red-600 font-bold' : ((usuario.loginAttempts || 0) > 0 ? 'text-amber-600' : 'text-gray-400')">
+                    <i class="bi text-xs" [ngClass]="(usuario.loginAttempts || 0) >= 3 ? 'bi-exclamation-triangle-fill' : 'bi-shield'"></i>
+                    <span class="text-[10px] uppercase tracking-wider">Intentos: {{ usuario.loginAttempts || 0 }}/5</span>
+                  </div>
+                  <div *ngIf="esCuentaBloqueada(usuario)" class="text-[10px] text-red-600 font-bold uppercase">
+                    Hasta: {{ formatearFechaHora(usuario.lockedUntil) }}
+                  </div>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-5 text-center">
+                <div class="flex items-center justify-center gap-1.5">
+                  <button type="button"
+                          class="w-8 h-8 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-900 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                          (click)="editarUsuario(usuario)" title="Editar">
+                    <i class="bi bi-pencil-fill text-xs"></i>
+                  </button>
+
+                  <button *ngIf="estaActivo(usuario)"
+                          type="button"
+                          class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+                          [ngClass]="esUsuarioActual(usuario.email) || procesandoId === usuario.id
+                            ? 'bg-gray-100 text-gray-300 cursor-not-allowed'
+                            : 'bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white cursor-pointer'"
+                          (click)="inactivarUsuario(usuario.id!, usuario.email)"
+                          [title]="esUsuarioActual(usuario.email) ? 'No puedes inactivar tu cuenta' : 'Inactivar'"
+                          [disabled]="esUsuarioActual(usuario.email) || procesandoId === usuario.id">
+                    <i class="bi" [ngClass]="procesandoId === usuario.id ? 'bi-arrow-repeat animate-spin' : 'bi-pause-fill'"></i>
+                  </button>
+
+                  <button *ngIf="!estaActivo(usuario)"
+                          type="button"
+                          class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white disabled:opacity-50 flex items-center justify-center transition-colors cursor-pointer"
+                          (click)="reactivarUsuario(usuario.id!, usuario.email)"
+                          [disabled]="procesandoId === usuario.id"
+                          title="Reactivar">
+                    <i class="bi" [ngClass]="procesandoId === usuario.id ? 'bi-arrow-repeat animate-spin' : 'bi-play-fill'"></i>
+                  </button>
+
+                  <button type="button"
+                          class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+                          [ngClass]="esUsuarioActual(usuario.email) || procesandoId === usuario.id
+                            ? 'bg-gray-100 text-gray-300 cursor-not-allowed'
+                            : 'bg-red-50 text-red-600 hover:bg-red-600 hover:text-white cursor-pointer'"
+                          (click)="eliminarUsuario(usuario.id!, usuario.email)"
+                          [title]="esUsuarioActual(usuario.email) ? 'No puedes eliminar tu cuenta' : 'Eliminar'"
+                          [disabled]="esUsuarioActual(usuario.email) || procesandoId === usuario.id">
+                    <i class="bi bi-trash-fill text-xs"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="p-4 border-t border-gray-100 bg-white">
+        <app-pagination
+          [currentPage]="currentPage"
+          [totalItems]="usuarios.length"
+          [itemsPerPage]="itemsPerPage"
+          [pageSizeOptions]="[10, 25, 50]"
+          (pageChange)="onPageChange($event)"
+          (itemsPerPageChange)="onItemsPerPageChange($event)">
+        </app-pagination>
+      </div>
+    </div>
+
+    <div *ngIf="usuarios.length === 0" class="py-16 px-6 text-center flex flex-col items-center">
+      <div class="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center text-gray-400 mb-4">
+        <i class="bi bi-people text-3xl"></i>
+      </div>
+      <h3 class="text-base font-black text-gray-900 mb-1">No se encontraron usuarios</h3>
+      <p class="text-gray-500 text-sm mb-5 max-w-sm">
+        {{ busqueda || filtroActivo !== 'todos' ? 'Ningún usuario coincide con los filtros o términos de búsqueda actuales.' : 'Aún no hay usuarios registrados en el sistema.' }}
+      </p>
+      <div class="flex items-center gap-2.5">
+        <button *ngIf="busqueda || filtroActivo !== 'todos'" type="button" (click)="limpiarFiltros()"
+                class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2.5 px-4 rounded-xl text-sm transition-colors cursor-pointer">
+          Limpiar filtros
+        </button>
+        <button type="button" (click)="abrirFormulario()"
+                class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-5 rounded-xl text-sm transition-colors shadow-sm cursor-pointer">
+          Nuevo Usuario
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="showForm" class="fixed inset-0 z-[6000] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden">
+    <div class="bg-gray-900 text-white px-6 py-4 flex justify-between items-center shrink-0">
+      <h3 class="text-lg font-black m-0 flex items-center gap-2">
+        <i class="bi" [ngClass]="editMode ? 'bi-pencil-square text-red-400' : 'bi-person-plus-fill text-red-400'"></i>
+        {{ editMode ? 'Editar Usuario' : 'Nuevo Usuario' }}
+      </h3>
+      <button type="button" class="text-gray-400 hover:text-white transition-colors cursor-pointer" (click)="cancelar()">
+        <i class="bi bi-x-lg text-lg"></i>
+      </button>
+    </div>
+
+    <div class="p-6 overflow-y-auto space-y-5">
+      <div *ngIf="error" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>{{ error }}</span>
+      </div>
+
+      <form [formGroup]="usuarioForm" (ngSubmit)="guardarUsuario()" class="space-y-5">
+        <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="admin-dni" class="block text-xs font-bold uppercase tracking-wider text-gray-700 m-0">
+              <i class="bi bi-person-vcard-fill text-red-600 mr-1"></i>
+              DNI (Opcional - Autocompletar Nombre con RENIEC)
+            </label>
+            <span class="text-[10px] font-black uppercase bg-red-100 text-red-800 px-2 py-0.5 rounded-full">SUNAT / RENIEC</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="admin-dni"
+              type="text"
+              formControlName="dni"
+              maxlength="8"
+              placeholder="Ingresa DNI de 8 dígitos (opcional)"
+              (keyup.enter)="$event.preventDefault(); consultarDniReniecAdmin()"
+              class="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm"
+            />
+            <button
+              type="button"
+              (click)="consultarDniReniecAdmin()"
+              [disabled]="buscandoDni || (usuarioForm.get('dni')?.value || '').trim().length !== 8"
+              class="px-4 py-2.5 bg-gray-900 hover:bg-black disabled:opacity-50 text-white font-bold rounded-xl text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            >
+              <i class="bi" [ngClass]="buscandoDni ? 'bi-arrow-repeat animate-spin' : 'bi-search'"></i>
+              {{ buscandoDni ? 'Consultando...' : 'Consultar RENIEC' }}
+            </button>
+          </div>
+          <div *ngIf="dniMensaje" class="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
+            <i class="bi bi-check-circle-fill"></i> {{ dniMensaje }}
+          </div>
+          <div *ngIf="dniError" class="text-xs font-bold text-red-600 flex items-center gap-1.5">
+            <i class="bi bi-exclamation-triangle-fill"></i> {{ dniError }}
+          </div>
+          <div *ngIf="(usuarioForm.get('dni')?.value || '').trim().length > 0" class="pt-2 border-t border-gray-200">
+            <label class="flex items-start gap-2.5 text-xs font-semibold text-gray-800 cursor-pointer">
+              <input
+                type="checkbox"
+                formControlName="ageVerified"
+                class="mt-0.5 w-4 h-4 accent-red-600 rounded cursor-pointer"
+              />
+              <span>
+                Confirmo que el usuario es <strong>mayor de edad (+18 años)</strong> y que el <strong>DNI ingresado le pertenece</strong> (habilita emisión de Boleta de Venta Electrónica).
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label for="email" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">Email *</label>
+            <input id="email" type="email" formControlName="email"
+                   class="w-full px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm transition-all"
+                   [ngClass]="usuarioForm.get('email')?.invalid && usuarioForm.get('email')?.touched ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50 focus:bg-white'">
+            <div class="text-red-600 text-xs mt-1 font-medium" *ngIf="usuarioForm.get('email')?.invalid && usuarioForm.get('email')?.touched">
+              <span *ngIf="usuarioForm.get('email')?.errors?.['required']">El email es requerido</span>
+              <span *ngIf="usuarioForm.get('email')?.errors?.['email']">El email debe ser válido</span>
+              <span *ngIf="usuarioForm.get('email')?.errors?.['duplicado']">Ya existe un usuario con este email</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="name" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">Nombre Completo *</label>
+            <input id="name" type="text" formControlName="name"
+                   class="w-full px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm transition-all"
+                   [ngClass]="usuarioForm.get('name')?.invalid && usuarioForm.get('name')?.touched ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50 focus:bg-white'">
+            <div class="text-red-600 text-xs mt-1 font-medium" *ngIf="usuarioForm.get('name')?.invalid && usuarioForm.get('name')?.touched">
+              <span *ngIf="usuarioForm.get('name')?.errors?.['required']">El nombre es requerido</span>
+              <span *ngIf="usuarioForm.get('name')?.errors?.['minlength']">Mínimo 4 caracteres</span>
+              <span *ngIf="usuarioForm.get('name')?.errors?.['maxlength']">Máximo 50 caracteres</span>
+              <span *ngIf="usuarioForm.get('name')?.errors?.['pattern']">Solo puede contener letras y espacios</span>
+              <span *ngIf="usuarioForm.get('name')?.errors?.['duplicado']">Ya existe un usuario con este nombre</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label for="phone" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">Teléfono</label>
+            <input id="phone" type="tel" formControlName="phone" placeholder="9 dígitos (opcional)"
+                   class="w-full px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm transition-all"
+                   [ngClass]="usuarioForm.get('phone')?.invalid && usuarioForm.get('phone')?.touched ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50 focus:bg-white'">
+            <div class="text-red-600 text-xs mt-1 font-medium" *ngIf="usuarioForm.get('phone')?.invalid && usuarioForm.get('phone')?.touched">
+              <span *ngIf="usuarioForm.get('phone')?.errors?.['pattern']">Debe tener 9 dígitos numéricos</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="role" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">Rol *</label>
+            <select id="role" formControlName="role"
+                    class="w-full px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm transition-all"
+                    [ngClass]="{
+                      'border-red-500 bg-red-50': usuarioForm.get('role')?.invalid && usuarioForm.get('role')?.touched,
+                      'bg-gray-100 cursor-not-allowed text-gray-500 border-gray-200': usuarioForm.get('role')?.disabled,
+                      'border-gray-200 bg-gray-50 focus:bg-white': !usuarioForm.get('role')?.disabled && !(usuarioForm.get('role')?.invalid && usuarioForm.get('role')?.touched)
+                    }">
+              <option value="CUSTOMER">Cliente</option>
+              <option value="ADMIN">Administrador</option>
+            </select>
+            <div class="text-amber-800 bg-amber-50 border border-amber-200 p-2.5 rounded-xl text-xs mt-2 flex items-start gap-2" *ngIf="editMode && esUsuarioActualPorId(selectedUsuarioId)">
+              <i class="bi bi-shield-lock-fill mt-0.5 text-amber-600"></i>
+              <span>Por seguridad, no puedes cambiar tu propio rol mientras estás autenticado.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5" *ngIf="!editMode">
+          <div>
+            <label for="password" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">Contraseña *</label>
+            <div class="relative">
+              <input id="password" [type]="showPassword ? 'text' : 'password'" formControlName="password"
+                     class="w-full px-4 py-2.5 pr-10 rounded-xl border focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm transition-all"
+                     [ngClass]="usuarioForm.get('password')?.invalid && usuarioForm.get('password')?.touched ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50 focus:bg-white'">
+              <button type="button" class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700 cursor-pointer" (click)="showPassword = !showPassword">
+                <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+              </button>
+            </div>
+            <div class="text-red-600 text-xs mt-1 font-medium" *ngIf="usuarioForm.get('password')?.invalid && usuarioForm.get('password')?.touched">
+              <span *ngIf="usuarioForm.get('password')?.errors?.['required']">La contraseña es requerida</span>
+              <span *ngIf="usuarioForm.get('password')?.errors?.['minlength']">Mínimo 6 caracteres</span>
+              <span *ngIf="usuarioForm.get('password')?.errors?.['maxlength']">Máximo 20 caracteres</span>
+              <span *ngIf="usuarioForm.get('password')?.errors?.['pattern']">Debe incluir al menos una mayúscula y un número</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="confirmPassword" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">Confirmar Contraseña *</label>
+            <div class="relative">
+              <input id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'" formControlName="confirmPassword"
+                     class="w-full px-4 py-2.5 pr-10 rounded-xl border focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm transition-all"
+                     [ngClass]="usuarioForm.get('confirmPassword')?.invalid && usuarioForm.get('confirmPassword')?.touched ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50 focus:bg-white'">
+              <button type="button" class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700 cursor-pointer" (click)="showConfirmPassword = !showConfirmPassword">
+                <i class="bi" [ngClass]="showConfirmPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+              </button>
+            </div>
+            <div class="text-red-600 text-xs mt-1 font-medium" *ngIf="usuarioForm.get('confirmPassword')?.invalid && usuarioForm.get('confirmPassword')?.touched">
+              <span *ngIf="usuarioForm.get('confirmPassword')?.errors?.['required']">La confirmación es requerida</span>
+            </div>
+            <div class="text-red-600 text-xs mt-1 font-medium" *ngIf="usuarioForm.hasError('passwordMismatch') && usuarioForm.get('confirmPassword')?.touched">
+              Las contraseñas no coinciden
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="px-6 py-4 border-t border-gray-200 bg-gray-50 flex flex-col sm:flex-row justify-end gap-2.5 shrink-0">
+      <button type="button" (click)="cancelar()" [disabled]="guardando"
+              class="px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 font-bold rounded-xl text-sm transition-colors cursor-pointer">
+        Cancelar
+      </button>
+      <button type="button" (click)="guardarUsuario()" [disabled]="(!editMode && usuarioForm.invalid) || guardando"
+              class="px-5 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer">
+        <i class="bi" [ngClass]="guardando ? 'bi-arrow-repeat animate-spin' : 'bi-check2-circle'"></i>
+        {{ guardando ? 'Guardando...' : (editMode ? 'Actualizar Usuario' : 'Crear Usuario') }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="showLogsModal" class="fixed inset-0 z-[6000] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90dvh] flex flex-col overflow-hidden">
+    <div class="bg-gray-900 text-white px-5 sm:px-6 py-4 flex justify-between items-center shrink-0">
+      <div>
+        <h3 class="text-lg font-black m-0 flex items-center gap-2">
+          <i class="bi bi-shield-lock-fill text-red-500"></i>
+          Monitoreo y Logs del Sistema
+        </h3>
+        <p class="text-xs text-gray-400 m-0 mt-0.5">Sesiones activas en tiempo real y auditoría de eventos (últimas 24h)</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" (click)="cargarLogs()" [disabled]="loadingLogs"
+                class="bg-gray-800 hover:bg-gray-700 disabled:opacity-50 text-gray-200 font-bold px-3 py-1.5 rounded-xl text-xs transition-colors flex items-center gap-1.5 cursor-pointer">
+          <i class="bi bi-arrow-clockwise" [class.animate-spin]="loadingLogs"></i> Actualizar
+        </button>
+        <button type="button" class="text-gray-400 hover:text-white w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer" (click)="cerrarModalLogs()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex border-b border-gray-200 bg-white shrink-0">
+      <button type="button"
+              class="flex-1 py-3 px-4 font-bold transition-colors border-b-2 text-sm cursor-pointer flex items-center justify-center gap-2"
+              [ngClass]="activeLogTab === 'sesiones' ? 'border-red-600 text-red-600 bg-red-50/40' : 'border-transparent text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+              (click)="cambiarLogTab('sesiones')">
+        <i class="bi bi-people-fill"></i>
+        <span>Sesiones Activas ({{ sesionesActivas.length }})</span>
+      </button>
+      <button type="button"
+              class="flex-1 py-3 px-4 font-bold transition-colors border-b-2 text-sm cursor-pointer flex items-center justify-center gap-2"
+              [ngClass]="activeLogTab === 'auditoria' ? 'border-red-600 text-red-600 bg-red-50/40' : 'border-transparent text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+              (click)="cambiarLogTab('auditoria')">
+        <i class="bi bi-journal-text"></i>
+        <span>Registro de Auditoría 24h ({{ auditLogs.length }})</span>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-gray-50 space-y-4">
+      <div *ngIf="logsError" class="bg-red-50 border border-red-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="alert">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+            <i class="bi bi-exclamation-octagon-fill"></i>
+          </div>
+          <div>
+            <p class="text-sm font-black text-red-900 m-0">Error al cargar registros del sistema</p>
+            <p class="text-xs text-red-700 m-0 mt-0.5">{{ logsError }}</p>
+          </div>
+        </div>
+        <button type="button" (click)="reintentarLogs()"
+                class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+          <i class="bi bi-arrow-clockwise"></i> Reintentar
+        </button>
+      </div>
+
+      <app-ui-skeleton *ngIf="loadingLogs" variant="table" [rows]="5" [cols]="5" label="Cargando registros del sistema..."></app-ui-skeleton>
+
+      <div *ngIf="!loadingLogs && !logsError && activeLogTab === 'sesiones'">
+        <div *ngIf="sesionesActivas.length > 0" class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[680px]">
+              <thead class="bg-gray-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                <tr>
+                  <th class="py-3 px-4">Usuario</th>
+                  <th class="py-3 px-4">Inicio de Sesión</th>
+                  <th class="py-3 px-4">Dispositivo / IP</th>
+                  <th class="py-3 px-4 text-center">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr *ngFor="let session of sesionesPaginadas; trackBy: trackBySession" class="hover:bg-gray-50 transition-colors">
+                  <td class="py-3 px-4">
+                    <div class="flex items-center gap-3">
+                      <div class="w-9 h-9 rounded-xl bg-gray-800 flex items-center justify-center text-white font-black text-xs shrink-0">
+                        {{ session.userName ? session.userName.charAt(0).toUpperCase() : '?' }}
+                      </div>
+                      <div>
+                        <div class="font-bold text-gray-900">{{ session.userName || 'Usuario' }}</div>
+                        <div class="text-[11px] text-gray-400 eco-num">ID #{{ session.userId }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-4 text-gray-600">
+                    <div class="font-medium text-xs">{{ session.loginTime | date:'dd/MM/yyyy HH:mm' }}</div>
+                    <div class="text-xs text-emerald-600 font-semibold mt-0.5 flex items-center gap-1">
+                      <i class="bi bi-activity"></i> Última act: {{ session.lastActivityTime | date:'HH:mm' }}
+                    </div>
+                  </td>
+                  <td class="py-3 px-4 text-gray-600">
+                    <div class="truncate max-w-[220px] text-xs font-medium" [title]="session.userAgent">
+                      <i class="bi bi-display text-gray-400 mr-1"></i> {{ session.userAgent || 'Desconocido' }}
+                    </div>
+                    <div class="text-[11px] eco-num text-gray-500 mt-1 bg-gray-100 inline-block px-2 py-0.5 rounded-md">
+                      <i class="bi bi-globe mr-1"></i>{{ session.ipAddress }}
+                    </div>
+                  </td>
+                  <td class="py-3 px-4 text-center">
+                    <button type="button"
+                            class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white disabled:opacity-50 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                            [disabled]="cerrandoSesionToken === session.sessionToken"
+                            (click)="forzarCierreSesion(session.sessionToken)">
+                      <i class="bi" [ngClass]="cerrandoSesionToken === session.sessionToken ? 'bi-arrow-repeat animate-spin' : 'bi-power'"></i>
+                      Desconectar
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="p-4 border-t border-gray-100 bg-white">
+            <app-pagination
+              [currentPage]="sesionesPage"
+              [totalItems]="sesionesActivas.length"
+              [itemsPerPage]="sesionesPerPage"
+              [pageSizeOptions]="[10, 25, 50]"
+              (pageChange)="onSesionesPageChange($event)"
+              (itemsPerPageChange)="onSesionesPerPageChange($event)">
+            </app-pagination>
+          </div>
+        </div>
+
+        <div *ngIf="sesionesActivas.length === 0" class="text-center py-14 flex flex-col items-center bg-white rounded-2xl border border-gray-200">
+          <div class="w-14 h-14 bg-gray-100 rounded-2xl flex items-center justify-center text-gray-400 mb-3">
+            <i class="bi bi-people text-2xl"></i>
+          </div>
+          <h4 class="text-gray-900 font-black text-base mb-1">Sin sesiones activas</h4>
+          <p class="text-gray-500 text-sm m-0">No hay usuarios conectados en este momento.</p>
+        </div>
+      </div>
+
+      <div *ngIf="!loadingLogs && !logsError && activeLogTab === 'auditoria'" class="space-y-4">
+        <div class="bg-white rounded-2xl p-3.5 border border-gray-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+            <input
+              type="text"
+              [(ngModel)]="logsBusqueda"
+              (ngModelChange)="onLogsBusquedaChange()"
+              placeholder="Filtrar por acción, usuario, entidad o detalle..."
+              class="w-full pl-9 pr-8 py-2 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-xs text-gray-800 transition-all"
+            />
+            <button *ngIf="logsBusqueda" type="button" (click)="logsBusqueda = ''; onLogsBusquedaChange()"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer">
+              <i class="bi bi-x-circle-fill text-xs"></i>
+            </button>
+          </div>
+          <span class="text-xs text-gray-500 font-semibold">
+            Mostrando <strong class="text-gray-900">{{ auditLogsFiltrados.length }}</strong> de {{ auditLogs.length }} eventos
+          </span>
+        </div>
+
+        <div *ngIf="auditLogsFiltrados.length > 0" class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[780px]">
+              <thead class="bg-gray-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                <tr>
+                  <th class="py-3 px-4">Fecha</th>
+                  <th class="py-3 px-4">Usuario</th>
+                  <th class="py-3 px-4">Acción</th>
+                  <th class="py-3 px-4">Entidad</th>
+                  <th class="py-3 px-4">Detalles</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr *ngFor="let log of auditLogsPaginados; trackBy: trackByAuditLog" class="hover:bg-gray-50 transition-colors">
+                  <td class="py-3 px-4 text-gray-600 whitespace-nowrap font-medium text-xs">
+                    {{ log.createdAt | date:'dd/MM/yyyy' }}<br>
+                    <span class="text-gray-400">{{ log.createdAt | date:'HH:mm:ss' }}</span>
+                  </td>
+                  <td class="py-3 px-4">
+                    <div class="font-bold text-gray-900 text-xs">{{ log.userName || 'Sistema / Anónimo' }}</div>
+                    <div class="text-[10px] text-gray-400 eco-num" *ngIf="log.userId">ID #{{ log.userId }}</div>
+                  </td>
+                  <td class="py-3 px-4">
+                    <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-wider uppercase border inline-flex items-center gap-1"
+                          [ngClass]="{
+                            'bg-gray-100 text-gray-800 border-gray-200': (log.actionType || '').includes('LOGIN') && !(log.actionType || '').includes('FAILED'),
+                            'bg-emerald-50 text-emerald-700 border-emerald-200': (log.actionType || '').includes('CREATE'),
+                            'bg-amber-50 text-amber-700 border-amber-200': (log.actionType || '').includes('UPDATE'),
+                            'bg-red-50 text-red-700 border-red-200': (log.actionType || '').includes('DELETE') || (log.actionType || '').includes('FAILED'),
+                            'bg-gray-50 text-gray-700 border-gray-200': !(log.actionType || '').includes('LOGIN') && !(log.actionType || '').includes('CREATE') && !(log.actionType || '').includes('UPDATE') && !(log.actionType || '').includes('DELETE') && !(log.actionType || '').includes('FAILED')
+                          }">
+                      {{ (log.actionType || '').replace('_', ' ') }}
+                    </span>
+                  </td>
+                  <td class="py-3 px-4 text-gray-600 text-xs">
+                    <div *ngIf="log.entityType" class="font-semibold bg-gray-100 inline-block px-2 py-0.5 rounded-md border border-gray-200">
+                      {{ log.entityType }} <span class="text-gray-400 ml-1" *ngIf="log.entityId">#{{ log.entityId }}</span>
+                    </div>
+                    <span *ngIf="!log.entityType" class="text-gray-400 italic">N/A</span>
+                  </td>
+                  <td class="py-3 px-4 text-gray-600 text-xs">
+                    <div class="max-w-md truncate" [title]="log.description">
+                      {{ log.description || 'Sin detalles adicionales' }}
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="p-4 border-t border-gray-100 bg-white">
+            <app-pagination
+              [currentPage]="logsPage"
+              [totalItems]="auditLogsFiltrados.length"
+              [itemsPerPage]="logsPerPage"
+              [pageSizeOptions]="[10, 25, 50]"
+              (pageChange)="onLogsPageChange($event)"
+              (itemsPerPageChange)="onLogsPerPageChange($event)">
+            </app-pagination>
+          </div>
+        </div>
+
+        <div *ngIf="auditLogsFiltrados.length === 0" class="text-center py-14 flex flex-col items-center bg-white rounded-2xl border border-gray-200">
+          <div class="w-14 h-14 bg-gray-100 rounded-2xl flex items-center justify-center text-gray-400 mb-3">
+            <i class="bi bi-journal-x text-2xl"></i>
+          </div>
+          <h4 class="text-gray-900 font-black text-base mb-1">Sin registros de auditoría</h4>
+          <p class="text-gray-500 text-sm m-0">
+            {{ logsBusqueda ? 'Ningún evento coincide con el filtro ingresado.' : 'No se encontraron eventos en las últimas 24 horas.' }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
